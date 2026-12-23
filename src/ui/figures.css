@@ -1,0 +1,33 @@
+/* Láminas de las lecciones. El viewBox mide 340 de ancho: en un móvil estrecho 14 unidades siguen siendo 13 px. */
+.fig{display:block;width:100%;max-height:max(240px,36vh);margin-top:20px;user-select:none;-webkit-user-select:none}
+.fig text{font-size:15px;font-weight:650;fill:#17100F}
+.fig .soft{fill:#6A5B57;font-size:14px;font-weight:600}
+.fig .mid{text-anchor:middle}.fig .end{text-anchor:end}
+.fig .num{font-size:17px;font-weight:700;text-anchor:middle}
+.fig .num.uno{font-size:21px;font-weight:800;fill:#B3142B}.fig .num.y{font-size:15px;font-weight:600;fill:#6A5B57}
+.fig .solfa{font-family:Bravura;font-weight:400}
+.fig .inv{fill:#fff}
+.fig .halo{paint-order:stroke;stroke:#fff;stroke-width:6px;stroke-linejoin:round}
+
+.fig-run{animation:fig-run var(--t,4s) linear infinite}
+@keyframes fig-run{to{transform:translateX(var(--w))}}
+.fig-swing{animation:fig-swing 1s cubic-bezier(.4,0,.6,1) infinite alternate}
+@keyframes fig-swing{from{transform:rotate(-17deg)}to{transform:rotate(17deg)}}
+.fig-tic{animation:fig-tic 4s linear infinite both}
+@keyframes fig-tic{0%{transform:scale(1.32)}9%,100%{transform:none}}
+/* El pie sube justo al cambiar el acorde y vuelve a pisar enseguida (tres acordes por vuelta) */
+.fig-foot{animation:fig-foot 7.5s linear infinite}.fig-lever{animation:fig-lever 7.5s linear infinite}
+@keyframes fig-foot{0%,33.3%,66.6%{transform:none}2%,3.6%,35.3%,36.9%,68.6%,70.2%{transform:rotate(-7deg)}5.6%,38.9%,72.2%,100%{transform:none}}
+@keyframes fig-lever{0%,33.3%,66.6%{transform:none}2%,3.6%,35.3%,36.9%,68.6%,70.2%{transform:rotate(5deg)}5.6%,38.9%,72.2%,100%{transform:none}}
+@media(prefers-reduced-motion:reduce){.fig *{animation:none!important}.fig-run{display:none}}
+
+/* Móvil bajo: se aprieta el texto para que la lámina quepa sin desplazar */
+@media(orientation:portrait) and (max-height:780px){
+  .say:has(>.fig){padding-top:6px}.say:has(>.fig)>p{font-size:17px;line-height:1.43;margin-top:8px}.say>.fig{margin-top:14px}
+}
+/* Móvil tumbado: la lámina a un lado del texto */
+@media(orientation:landscape) and (max-height:500px){
+  .say:has(>.fig){display:grid;grid-template-columns:minmax(0,40%) minmax(0,1fr);grid-template-rows:auto auto 1fr;column-gap:26px;align-content:start}
+  .say:has(>.fig)>*{grid-column:2}
+  .say>.fig{grid-column:1;grid-row:1/span 4;margin:0;width:min(100%,330px);max-height:none}
+}

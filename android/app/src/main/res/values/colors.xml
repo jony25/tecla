@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="felt">#B3142B</color>
+    <color name="ivory">#FFF9F0</color>
+    <color name="ebony">#17100F</color>
+    <color name="note">#FFC83D</color>
+    <color name="colorPrimary">@color/felt</color>
+    <color name="colorPrimaryDark">@color/ebony</color>
+    <color name="colorAccent">@color/note</color>
+</resources>

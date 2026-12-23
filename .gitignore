@@ -1,0 +1,12 @@
+node_modules
+dist
+*.log
+android/.gradle
+android/app/build
+android/build
+android/local.properties
+tools/fixtures
+*.apk
+*.ipa
+.claude
+ios/App/CapApp-SPM/symlinks
