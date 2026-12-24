@@ -1,11 +1,18 @@
 # Compila Tecla para iPhone sin firmar. La firma la pone Sideloadly con tu Apple ID al instalarla.
 name: iPhone
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      mac:
+        description: Mac donde se compila. Si uno no tiene sitio, prueba el otro.
+        type: choice
+        options: [macos-26, macos-26-intel]
+        default: macos-26
 permissions:
   contents: read
 jobs:
   ipa:
-    runs-on: macos-26
+    runs-on: ${{ inputs.mac }}
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
