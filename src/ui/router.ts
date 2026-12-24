@@ -2,9 +2,10 @@ import { signal } from '@preact/signals';
 import type { Hands, Mode } from '../game/session.ts';
 
 export type Route =
-  | { at: 'home' } | { at: 'course' } | { at: 'songs' } | { at: 'free' } | { at: 'settings' }
+  | { at: 'home' } | { at: 'course' } | { at: 'songs' } | { at: 'free' } | { at: 'settings' } | { at: 'import' } | { at: 'people' }
   | { at: 'lesson'; id: string }
   | { at: 'song'; id: string }
+  | { at: 'coach'; id: string; part: number }
   | { at: 'practice'; id: string; mode: Mode; hands: Hands; speed: number };
 
 /** Lo que se guarda en el historial: la pantalla, dónde estaba el desplazamiento y cuántas propias hay detrás. */

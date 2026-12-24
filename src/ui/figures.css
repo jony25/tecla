@@ -19,15 +19,27 @@
 .fig-foot{animation:fig-foot 7.5s linear infinite}.fig-lever{animation:fig-lever 7.5s linear infinite}
 @keyframes fig-foot{0%,33.3%,66.6%{transform:none}2%,3.6%,35.3%,36.9%,68.6%,70.2%{transform:rotate(-7deg)}5.6%,38.9%,72.2%,100%{transform:none}}
 @keyframes fig-lever{0%,33.3%,66.6%{transform:none}2%,3.6%,35.3%,36.9%,68.6%,70.2%{transform:rotate(5deg)}5.6%,38.9%,72.2%,100%{transform:none}}
+/* La mano cae con su peso y se queda un momento abajo */
+.fig-cae{animation:fig-cae 3.4s linear infinite}
+@keyframes fig-cae{0%,20%{transform:rotate(-17deg);animation-timing-function:cubic-bezier(.6,0,.9,.5)}31%,74%{transform:none;animation-timing-function:cubic-bezier(.4,0,.4,1)}100%{transform:rotate(-17deg)}}
+.fig-onda{animation:fig-onda 2s ease-out infinite both}
+@keyframes fig-onda{0%{opacity:.15}30%{opacity:1}100%{opacity:.15}}
 @media(prefers-reduced-motion:reduce){.fig *{animation:none!important}.fig-run{display:none}}
 
 /* Móvil bajo: se aprieta el texto para que la lámina quepa sin desplazar */
 @media(orientation:portrait) and (max-height:780px){
   .say:has(>.fig){padding-top:6px}.say:has(>.fig)>p{font-size:17px;line-height:1.43;margin-top:8px}.say>.fig{margin-top:14px}
 }
-/* Móvil tumbado: la lámina a un lado del texto */
+/* Móvil tumbado: la lámina a un lado del texto, entera aunque encoja, para no tener que desplazar */
 @media(orientation:landscape) and (max-height:500px){
   .say:has(>.fig){display:grid;grid-template-columns:minmax(0,40%) minmax(0,1fr);grid-template-rows:auto auto 1fr;column-gap:26px;align-content:start}
   .say:has(>.fig)>*{grid-column:2}
-  .say>.fig{grid-column:1;grid-row:1/span 4;margin:0;width:min(100%,330px);max-height:none}
+  .say>.fig{grid-column:1;grid-row:1/span 4;margin:0;width:min(100%,330px);max-height:max(136px,calc(67vh - 106px))}
+}
+/* Tableta tumbada y ordenador: lámina y texto en dos columnas, todo a la vista */
+@media(orientation:landscape) and (min-width:860px) and (min-height:501px){
+  .lesson:has(.say>.fig) :is(.top,.say,.nav){max-width:min(1060px,94vw)}
+  .say:has(>.fig){display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-rows:auto auto auto 1fr;column-gap:clamp(32px,4vw,56px);align-content:start}
+  .say:has(>.fig)>*{grid-column:2}
+  .say>.fig{grid-column:1;grid-row:1/span 5;margin:0;align-self:start;max-height:max(230px,calc(67vh - 190px))}
 }

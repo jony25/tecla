@@ -1,5 +1,5 @@
 import { compile, midi } from '../dsl.ts';
-import type { Hand, LessonStep, Piece } from '../types.ts';
+import type { FigureId, Hand, LessonStep, Piece } from '../types.ts';
 
 type Step<T extends LessonStep['type']> = Extract<LessonStep, { type: T }>;
 type Fingers = Record<number, number>;
@@ -17,29 +17,52 @@ function parseKeys(src: string): { keys: number[]; fingers: Fingers } {
   return { keys, fingers };
 }
 
-export function learn(title: string, body: string, opts: { keys?: string; staff?: string; hand?: Hand } = {}): Step<'learn'> {
-  const step: Step<'learn'> = { type: 'learn', title, body };
+/** Si las notas del paso se han escrito con bemol, así se nombran también en pantalla. */
+const flats = (...src: (string | undefined)[]) => (src.some((s) => s && /\b[A-G]b/.test(s)) ? { flats: true } : {});
+
+interface LearnOpts {
+  /** Teclas iluminadas, con dedo opcional: "C4/1 D4/2". Con dedos y `hand`, se dibuja la mano puesta encima. */
+  keys?: string;
+  staff?: string;
+  hand?: Hand;
+  fig?: FigureId;
+  /** Qué hay que tocar para seguir. '' = cualquier tecla. Sin indicarlo: las teclas de `keys` si son tres o menos; si no, cualquiera. */
+  play?: string;
+  ok?: string;
+}
+export function learn(title: string, body: string, opts: LearnOpts = {}): Step<'learn'> {
+  const step: Step<'learn'> = { type: 'learn', title, body, ...flats(opts.keys, opts.staff, opts.play) };
   if (opts.keys) {
     const { keys, fingers } = parseKeys(opts.keys);
     step.keys = keys;
     if (Object.keys(fingers).length) step.fingers = fingers;
   }
   if (opts.staff) step.staff = parseKeys(opts.staff).keys;
+  if (opts.play !== undefined) step.play = opts.play ? parseKeys(opts.play).keys : [];
   if (opts.hand) step.hand = opts.hand;
+  if (opts.fig) step.fig = opts.fig;
+  if (opts.ok) step.ok = opts.ok;
   return step;
 }
 
-export function find(title: string, body: string, show: Step<'find'>['show'], notes: string, hand?: Hand): Step<'find'> {
-  return { type: 'find', title, body, notes: parseKeys(notes).keys, show, ...(hand ? { hand } : {}) };
+interface FindOpts {
+  hand?: Hand;
+  ok?: string;
+  /** La app toca antes la frase y tú la repites */
+  listen?: boolean;
+  /** Pide dedos ("2 3 2") en lugar de nombres de notas */
+  by?: 'finger';
+}
+/** Notas con dedo opcional: "E4/3 D4/2 C4/1". Con dedos se dibuja la mano sobre las teclas. */
+export function find(title: string, body: string, show: Step<'find'>['show'], notes: string, opts: FindOpts = {}): Step<'find'> {
+  const { keys, fingers } = parseKeys(notes);
+  return { type: 'find', title, body, notes: keys, show, ...flats(notes), ...(Object.keys(fingers).length ? { fingers } : {}), ...opts };
 }
 
-/** Cada acorde: ['Do mayor', 'C4 E4 G4'] */
-export function chord(title: string, body: string, chords: [name: string, notes: string][], hand?: Hand): Step<'chord'> {
-  return {
-    type: 'chord', title, body,
-    chords: chords.map(([name, notes]) => ({ name, notes: parseKeys(notes).keys })),
-    ...(hand ? { hand } : {}),
-  };
+/** Cada acorde: ['Do mayor', 'C4/1 E4/3 G4/5'] */
+export function chord(title: string, body: string, chords: [name: string, notes: string][], opts: { hand?: Hand; ok?: string } = {}): Step<'chord'> {
+  const all = chords.map(([name, notes]) => ({ name, ...parseKeys(notes) }));
+  return { type: 'chord', title, body, ...flats(...chords.map((c) => c[1])), chords: all.map(({ name, keys, fingers }) => ({ name, notes: keys, ...(Object.keys(fingers).length ? { fingers } : {}) })), ...opts };
 }
 
 interface Tune {
@@ -75,14 +98,15 @@ export function tune(lesson: string, slug: string, src: Tune) {
     return piece;
   };
   const hand: Hand | undefined = src.right && src.left ? undefined : src.right ? 'R' : 'L';
-  const step = (mode: 'wait' | 'tempo', title: string, body: string): Step<'play'> => ({
+  const step = (mode: 'wait' | 'tempo', title: string, body: string, opts: { ok?: string; by?: 'finger'; you?: Hand } = {}): Step<'play'> => ({
     type: 'play', title, body, mode,
     piece: build(`${lesson}-${slug}${mode === 'tempo' ? '-tempo' : ''}`),
     ...(hand ? { hand } : {}),
+    ...opts,
   });
   return {
-    wait: (title: string, body: string) => step('wait', title, body),
-    tempo: (title: string, body: string) => step('tempo', title, body),
+    wait: (title: string, body: string, opts?: { ok?: string; by?: 'finger'; you?: Hand }) => step('wait', title, body, opts),
+    tempo: (title: string, body: string, opts?: { ok?: string; by?: 'finger'; you?: Hand }) => step('tempo', title, body, opts),
   };
 }
 

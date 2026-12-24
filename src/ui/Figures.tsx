@@ -1,11 +1,23 @@
 import type { ComponentChildren, JSX } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
+import type { FigureId } from '../content/types.ts';
 import { loadMusicFont } from '../game/score.ts';
 import './figures.css';
+import abierta from '../assets/manos/abierta.webp';
+import palma from '../assets/manos/palma.webp';
+import teclas from '../assets/manos/teclas.webp';
+import paso from '../assets/manos/paso.webp';
+import pasoPulgar from '../assets/manos/pasoPulgar.webp';
+import perfil from '../assets/manos/perfil.webp';
+import plana from '../assets/manos/plana.webp';
+import hundida from '../assets/manos/hundida.webp';
+import pulgar from '../assets/manos/pulgar.webp';
+import pulgarMal from '../assets/manos/pulgarMal.webp';
+import yema from '../assets/manos/yema.webp';
 
 /**
- * Láminas de los pasos de teoría. Todas usan un viewBox de 340 de ancho y se piden con
- * `figureFor(lección, paso)`; devuelve null cuando el teclado o el pentagrama ya lo explican.
+ * Láminas de los pasos `learn`. Todas usan un viewBox de 340 de ancho y se piden por su nombre
+ * en `FIGURES`, al final del archivo.
  */
 
 const C = {
@@ -20,12 +32,9 @@ const tone = (h: Side) => (h === 'R' ? C.sun : C.sky), toneD = (h: Side) => (h =
 /** Siluetas trazadas a partir de cápsulas fundidas: un solo contorno limpio por forma. */
 const P = {
   /* trazos:inicio */
-  open: 'M65.6 93.2C65 92.7 64.4 92.3 64 91.6C62.2 88.8 60.2 78 59.6 74.4C59 70.5 57.6 66.8 56.7 62.9C56.2 60.5 55.6 58 55.2 55.6C54.9 53.7 54.8 51.8 54.4 49.9C53.9 47.4 53 44.9 52.4 42.4C51.6 38.8 51.3 33.5 49.1 30.5C45.9 26.1 38.4 26.6 36.1 31.7C34.4 35.7 35.8 40.8 36.1 44.9C36.3 46.7 36.3 48.6 36.3 50.4C36.4 54.6 37.7 58.7 38.3 62.9C39 67.2 39.1 71.6 39.8 75.8C40.2 78 40.9 80.1 41.3 82.3C42.3 87 43 91.9 43.8 96.6C44.3 99.4 44.7 102.2 44.8 105C44.9 108.9 44.3 112.8 45.3 116.7C45.9 119.4 47.1 121.9 47.8 124.6C48.7 128.1 50.6 138.7 47.1 141C43.1 143.6 35.3 133.2 33 130.6C27.7 124.8 23.4 118.1 19.3 111.5C18 109.6 16.6 107.8 15.4 105.8C13.4 102.7 11.7 99.3 9.9 96.1C7.2 91 4.4 85.1 -2.7 87.4C-4.1 87.8 -5.5 88.8 -6.4 90C-10.3 95.1 -6.2 102 -4.3 107.1C-3.4 109.4 -2.5 111.8 -1.8 114.2C-1.1 116.7 -0.7 119.3 0.4 121.6C1.8 124.8 4.3 127.4 6.1 130.3C8.3 134.2 10.7 138.1 12.6 142.1C13.8 144.5 14.6 147 15.9 149.3C17.5 151.9 19.6 154.2 21.2 156.8C24.9 162.5 28.2 168.5 31.6 174.4C33.2 177 34.6 179.8 36.5 182.3C39.9 186.7 45.5 188.7 49.2 192.9C52 196.1 53 200.3 54.6 204.2C56 207.9 57.8 211.4 58.8 215.2C59.9 219.7 59.9 224.3 60.1 228.8C60.4 232.3 60.8 235.8 60.9 239.2C61 243.5 60.8 247.8 60.7 252C60.5 257.3 59.9 262.8 60.8 268C79.5 268 98.1 268 116.8 268C117.2 264.3 116.6 260.6 116.2 256.9C115.6 251.4 115 245.9 114.4 240.4C114 236 114.2 231.6 114.2 227.2C114.1 224.5 113.9 221.9 113.8 219.2C113.7 209 119 200 119.9 189.9C120.5 184 120.3 178 120.3 172C120.4 163.4 120.9 154.9 121.9 146.4C122.3 142.6 122.6 138.8 123.5 135.1C124.1 132.6 125.2 130.2 125.7 127.7C126.7 123.2 126.7 118.7 128.3 114.3C129.9 110.4 131.5 106.4 133.4 102.6C134.2 101 135.1 99.5 135.9 97.9C137.3 94.6 138 91.1 139.4 87.8C140.8 84.3 142.7 81.2 143.5 77.5C144.4 73.7 146.9 68.2 147.2 64.6C147.4 61.4 145.3 58.2 142.1 57.5C135.2 56 133.3 63.5 131 68.2C130 70.4 128.7 72.3 127.7 74.5C126.1 77.8 125 81.2 123.3 84.5C122.3 86.4 121.1 88.2 120.1 90.1C118.3 93.8 117.1 98 114.5 101.3C113.8 102.2 113 102.7 112 103.3C111.5 102.8 111 102.4 110.7 101.7C109.4 98.5 111.2 92.3 111.7 88.9C112.3 85.7 112.7 82.5 113.3 79.3C113.7 77.4 114.3 75.5 114.6 73.5C115.3 69 115.5 64.4 116.2 59.9C116.7 56.7 117.8 53.6 118 50.4C118.2 48.3 118.1 46.1 118.2 44C118.4 39.8 119.9 34 118.4 30C117.4 27.6 115.1 25.9 112.5 25.6C103.1 24.4 103.3 36.7 101.6 42.9C101.1 44.7 100.5 46.5 100.1 48.5C99.4 52.1 99 55.7 98.2 59.4C97.4 63 96.2 66.6 95.4 70.2C94.3 75.6 93.4 86.9 89.6 90.8C86.9 85.2 87.7 72.1 87.7 65.6C87.6 62.7 87.1 59.7 86.9 56.8C86.8 53.3 86.6 49.9 86.7 46.4C86.7 44.5 86.9 42.7 86.8 40.8C86.7 36.8 86.2 32.8 86.1 28.8C85.9 23.4 86.7 15.8 79.7 14.4C77.6 14 75.4 14.4 73.6 15.6C68.7 18.8 69.7 29 69.1 34.3C68.8 36.5 68.3 38.6 68.2 40.8C68 44 68.4 47.2 68.3 50.4C68.2 53.2 68.2 56 68 58.8C67.8 60.8 67.4 62.8 67.4 64.8C67.3 68.3 67.7 71.7 67.6 75.2C67.5 79 68 88 66.8 91.2C66.5 92 66.1 92.5 65.6 93.2Z',
-  play: 'M65.2 91.5C64.4 91.1 63.6 90.9 63 90.3C60.6 87.9 60.3 79.7 60.1 76.4C59.9 72.1 59.3 67.9 59.4 63.6C59.4 60.7 60.1 57.8 60.2 54.8C60.3 51.9 59.9 48.9 60 46C60 43 60.5 39.8 59.5 36.9C58.6 34 56 31.8 53.1 31.2C44 29.3 42.7 36.8 40.3 43.1C39.4 45.6 38.1 48 37.3 50.5C36.6 53.3 36.6 56.1 36.2 58.9C35.5 63.8 33.4 66.5 30.8 70.4C29.7 69 29.1 67.4 28.1 65.9C25.9 62.3 22.3 58.9 17.9 58.6C14.9 58.3 12 59.3 10 61.6C6.9 64.9 4.7 74.6 2.8 79.2C1.4 82.3 -0.7 85.2 -1.5 88.6C-1.9 90.6 -2 92.7 -1.6 94.7C-0.9 99 1.7 103.5 2.9 107.9C4.4 113.3 6.2 118.8 7.3 124.3C8 127.9 8.2 131.6 9.4 135C10.9 139.5 14.2 143.1 16.3 147.3C20.2 154.9 23.9 162.7 27.7 170.3C29.3 173.7 30.9 177.2 32.7 180.5C36.9 188.1 45.7 192.4 48.6 200.6C50.5 205.9 50.2 212.3 51.4 217.9C53.2 226.8 56.9 235.3 57.6 244.4C57.9 249.9 57.4 255.4 57.2 260.8C56.8 271.1 56.4 281.3 56 291.6C55.8 297.7 55.3 303.9 55.6 310C82.3 310 108.9 310 135.6 310C136.6 304.6 135.5 298.7 135.1 293.2C134.3 283.1 133.6 272.9 132.8 262.8C132.4 257 131.5 251 131.9 245.2C132.3 238.3 134.9 232 137.1 225.5C138.6 220.9 139.9 216.2 140.6 211.4C141.7 203.3 141.4 195 141.5 186.8C141.5 179.6 141.9 172.4 142.6 165.2C143.4 156.6 144.4 146.6 146.6 138.2C147.6 134 149.7 130.3 150.5 126.1C151.4 121.7 151 117.2 151.6 112.8C152.3 107.9 153.7 102.8 155.3 98.1C156.1 95.8 157.3 93.5 157.9 91.1C158.7 87.6 158.2 84 158.5 80.4C159 75.6 160.5 71.8 160.2 66.8C160 61.7 161.5 54.4 156.4 51.2C152.5 48.7 147.2 50 144.9 54.1C143.8 56.1 143.4 58.5 142.6 60.6C141.7 63.2 140.4 65.6 139.8 68.3C139.3 71 139.3 73.9 138.7 76.6C138 79.6 136.8 82.3 136 85.2C135.3 87.2 132.9 98.7 129.1 96.7C125.5 94.9 127.2 83.8 127.4 80.4C127.6 76.4 128.5 72.4 128.8 68.4C129.1 64.9 128.4 61.4 128.4 58C128.3 54.4 129.1 51 129.2 47.5C129.2 44.3 128.3 41.2 128 38C127.8 35.8 127.9 33.6 127.3 31.6C125.9 26.9 121.4 24.2 116.6 25.1C109.7 26.4 109.6 33.3 107.9 38.7C107.1 40.9 106.3 43.1 105.9 45.4C105.4 48.7 105.7 52 105.3 55.3C104.8 58.4 103.8 61.4 103.3 64.5C102.9 67.4 102.9 70.3 102.5 73.2C102.2 76.2 101.4 83.4 99.7 85.7C99.2 86.4 98.7 86.6 98 87.1C97.4 86.3 96.9 85.6 96.6 84.7C96 82.8 96.1 80.7 96 78.8C95.9 75.6 95.7 72.4 95.9 69.2C96 66.8 96.3 64.4 96.3 62C96.3 59 95.7 56.1 95.5 53.1C95.4 50.2 95.7 47.3 95.9 44.4C96.1 40.6 95.3 37.2 94.9 33.5C94.6 30.8 94.7 28.1 94.1 25.5C93.8 24.5 93.4 23.6 92.8 22.8C89 17 80 17.4 76.7 23.5C75.3 26.2 75.1 29.4 74.3 32.3C73.5 35.3 72.3 38.1 72 41.2C71.7 44.5 72 47.8 71.5 51.1C71.2 53.8 70.4 56.4 70 59.1C69.6 61.4 69.7 63.7 69.7 66C69.8 71.1 69.4 84.3 67.5 88.7C66.9 89.9 66.1 90.6 65.2 91.5ZM29.8 72.3C30.4 71.9 30.7 73.1 30.9 73.5C32.7 77.1 34.2 81.1 34.5 85.2C34.7 88.1 35.7 100.2 30.3 98.9C25.6 97.8 24.6 89 25 85.3C25.2 83 28 73.4 29.8 72.3Z',
-  sideHand: 'M-42 53.2C-42 65.7 -42 78.3 -42 90.8C-34.4 91.2 -26.7 90.4 -19.2 90C-7.8 89.4 3.6 88.9 14.9 88.3C21 88 27.1 87.5 33.2 87.5C40.8 87.4 46.2 91.3 53.3 91.8C58.3 92.1 63.5 90.9 68.4 90.5C76.4 89.7 84.5 89.3 92.4 88.1C97.7 87.4 101.3 84.1 105.5 81.1C111.1 76.9 118 72.5 125.3 72.3C127 72.2 128.7 72.5 130.2 73.4C135.4 76.3 141.1 86.4 142.7 92.1C143.9 96.2 144 100.6 145.3 104.7C146.8 109.2 152.1 111.4 156.1 108.5C160.5 105.4 158.8 97.1 158.9 92.4C159.1 88.2 160.6 84 159.7 79.8C159.3 78.1 158.4 76.5 157.3 75.1C155.9 73.3 154.2 71.8 152.7 70.1C150.8 68 149.2 65.5 147.6 63.1C145.5 59.7 144.3 55.5 141.5 52.5C139.9 50.7 137.8 49.4 135.4 48.9C130.3 47.9 124.8 49.6 119.6 49.5C112.1 49.2 104.8 45.8 97.2 46.4C90.8 47 85 50.6 78.8 52C73.7 53.1 68.5 54.3 63.3 54.8C58.9 55.3 54.5 55.1 50.1 55.4C46.5 55.7 43 56.3 39.5 56.6C33.2 57 26.7 56.2 20.4 55.9C7.2 55.3 -6 54.6 -19.2 54C-26.7 53.6 -34.4 52.8 -42 53.2Z',
-  sideMid: 'M139.4 42.8C135.5 43 131.8 44.4 128 44.9C121.6 45.6 115.2 45.9 108.8 46.4C104.7 46.7 100.1 46.6 96.4 48.4C89 51.9 86.8 61.7 91.9 68.1C94.1 70.8 97.4 72.6 100.8 72.8C104.7 73.2 108.7 71.8 112.5 70.9C117 69.8 121.5 68.7 126 67.6C128.5 67 131 66.2 133.6 66.2C135.2 66.2 136.8 66.6 138.2 67.4C141.1 68.9 145.7 74.3 147.9 76.9C153.3 83.3 154.6 91.1 156.1 99C156.6 101.7 156.8 104.9 158.5 107.1C161.5 111.2 168.6 110.5 170.4 105.6C171.2 103.2 170.9 100.5 170.7 98C170.6 94.5 170.3 91.1 170.3 87.6C170.3 83.3 171.7 78.8 170.2 74.6C168.8 70.5 164.8 68.2 162 65.2C159.1 62.1 156.2 58.5 153.8 55C149.9 49.3 147.8 42.5 139.4 42.8Z',
-  sideRing: 'M141.9 47.6C140.1 47.8 138.3 48.2 136.5 48.4C128.7 49.2 120.6 48.7 112.8 48.9C108 48.9 101.7 48.2 97.2 50C88.5 53.4 86.4 65.3 93.3 71.5C97.9 75.8 103.5 74.9 109.2 74C112.1 73.5 115.1 73 118.1 72.5C122.4 71.7 126.8 71 131.1 70.3C133.9 69.8 136.9 69 139.8 69.2C141.7 69.3 143.5 69.9 145.2 70.8C148.6 72.7 151.4 76 154.2 78.6C161.5 85.4 163.6 90 166 99.6C166.7 102.3 167.1 105.7 168.9 107.9C171.7 111.7 178.4 111 180 106.4C180.8 104.2 180.4 101.9 180.2 99.7C179.8 96.2 179.2 92.7 179.2 89.3C179.2 85.6 180.1 81.7 178.6 78.2C176.7 74 172 71.9 168.9 68.7C165.8 65.5 162.5 62.1 159.7 58.6C154 51.4 153.1 46 141.9 47.6Z',
-  sideThumb: 'M58.3 68.7C50.3 71.1 47.6 81.6 53 87.8C56.5 91.9 72.2 97 78 99.6C81.8 101.3 85 104.3 89 105.4C93.7 106.6 98.8 105.4 103.6 105.9C107.5 106.3 111.1 107.6 114.9 108.2C118 108.7 121.1 108.5 124.1 108.8C126.6 109 129.1 109.7 131.6 110C133.4 110.3 135.1 110.3 136.8 109.6C141.2 107.7 141.1 101.2 137.3 98.7C134.8 97 131.7 96.3 129 95C125.4 93.3 122.4 90.5 118.3 89.7C116.1 89.3 113.9 89.3 111.6 89.1C109.1 88.9 106.6 88.4 104.2 87.8C102 87.2 99.9 86.3 97.8 85.4C94.7 84.2 91.6 83.2 88.7 81.8C84.8 79.9 81.2 77.4 77.5 75.3C74 73.1 70.2 70.3 66.3 68.9C63.7 68 60.9 67.9 58.3 68.7Z',
+  armRecto: 'M91.3 76.5C84 78.3 81.8 88 87.1 93.1C90.7 96.6 96.5 96.4 101.2 97.1C107.6 98 114.1 98.6 120.4 99.8C123.3 100.3 126 101.5 128.9 101.9C132.4 102.3 136 101.8 139.6 102.2C144 102.6 158.1 105.1 161.5 104.2C166.5 102.8 167.4 96 162.9 93.4C160.7 92.1 157.9 91.8 155.6 91.2C150.8 90 146 88.9 141.2 87.6C136.4 86.2 133.2 84.3 128 83.7C121 82.9 114.1 80.7 107.2 79C102.5 77.8 96.1 75.3 91.3 76.5Z',
+  armCorto: 'M91.3 75.5C89 76.1 87 77.6 85.7 79.5C82 85.2 85.5 90.3 88.5 95.2C90.2 97.9 91.8 100.6 93.5 103.3C95.1 106 96.9 108.6 98.3 111.4C99.5 113.5 100.2 115.8 101.5 117.8C105.1 123.2 111.1 122.5 115.9 119.1C120.8 115.6 126.2 112.8 131.6 109.8C134 108.4 137.3 107.2 139.3 105C140.5 103.7 140.9 101.9 140.7 100.1C140.6 98.8 140 97.6 139 96.7C137.8 95.6 136.2 95.1 134.5 95.2C131.1 95.4 123.2 99 119.6 100.3C117.9 100.9 116 101.9 114.2 101.5C112.7 101.2 112.1 100 111.5 98.8C109.4 94.9 107.7 90.8 105.9 86.9C102.9 80.4 100.1 73.2 91.3 75.5Z',
+  puno: 'M3.4 -7.4C-0.6 -6.5 -4.1 -2 -2.7 2.1C-1.2 6.3 5.1 7 8.9 6.9C14.3 6.6 16.1 2.1 14.6 -2.6C13.3 -6.6 11.7 -7 7.7 -7.3C6.3 -7.5 4.8 -7.6 3.4 -7.4Z',
   head: 'M96.6 32.8C87.7 34.3 83 44.4 87.1 52.3C87.9 53.8 89.1 55.1 90.1 56.5C94.5 62.3 99.1 64.9 106.5 65.2C109.7 65.3 112.3 63.8 113.3 60.7C113.7 59.5 113.9 58.2 114.5 57.1C115.4 55.7 117.1 54.7 117 52.8C117 50.8 115.3 48.8 114.2 47.2C112.8 44.9 112.2 42.4 111 40C108.4 34.6 102.4 31.8 96.6 32.8Z',
   neck: 'M93.8 49.5C92.3 50 91 51 90.1 52.4C88.3 55.4 87.2 64.4 86.4 68.2C85.9 70.9 85 73.7 85.2 76.5C85.5 81.2 89.7 84.4 94.4 83.7C100.3 82.8 100.9 77.4 101.4 72.6C101.6 70.2 101.9 67.8 102.1 65.4C102.6 60.5 104.7 52.8 99.3 50C97.6 49.1 95.6 49 93.8 49.5Z',
   hair: 'M98.1 26.2C95.3 26.6 87.6 30.2 85.3 32.1C83.9 33.2 82.9 34.9 81.4 35.8C78.6 37.3 76 36.1 73.4 39C69.9 43 70.4 49.8 75.7 51.9C77.4 52.6 79.5 52.3 81.2 53.2C83.3 54.4 84.9 56.9 86.6 58.6C91.7 63.3 95.7 60.6 100 56.8C103.2 53.8 105.7 51.1 107.5 47.1C108.7 44.4 110.5 41.5 110.9 38.5C111.8 31.2 105.4 25 98.1 26.2Z',
@@ -35,8 +44,6 @@ const P = {
   arm: 'M134 124C134 120.2 134 116.3 134 112.5C128.5 112 123 111.7 117.5 111.3C114.8 111.1 111.8 111.2 109.2 110.6C108.3 110.3 107.5 110 107 109.3C105.7 107.7 105.9 105 105.7 103C105.3 99.1 105 95.1 104.6 91.1C103.9 83.8 103.5 74.7 93.5 75.2C88.8 75.4 84.8 78.9 84.2 83.6C83.8 87.3 85.1 91.3 85.9 94.9C87 100.2 88.2 105.6 89.3 110.9C90.1 115 89.5 120 92.3 123.5C93.6 125.1 95.6 126.2 97.7 126.5C101.1 127 104.6 125.8 108 125.6C116.2 125.1 126.1 125.5 134 124Z',
   miniHand: 'M145.1 111.1C143.2 111.4 141.6 112.4 139.8 113C136.4 114.1 129 114.7 130.1 119.9C130.4 121.3 131.4 122.4 132.8 122.8C134.6 123.4 147.1 121.8 149.1 121.1C150.8 120.5 152.3 119.3 154.2 119.5C156 119.8 161.1 125.8 161.9 121.3C162 120.3 161.6 119.5 161.3 118.7C160.2 116.1 159.1 112.6 155.9 112.1C154.4 111.9 152.9 112 151.4 111.8C149.3 111.4 147.3 110.6 145.1 111.1Z',
   shoe: 'M37.4 67.9C36.7 72.7 37.2 77.6 36.8 82.5C35.9 92.2 32.6 102.3 39 110.9C40.2 112.5 41.8 114.3 43.6 115.3C44.4 115.6 45.1 115.8 45.9 115.9C50.6 116.5 55.5 116 60.2 116C69.8 116 79.4 116 89 116C92.6 116 96.2 115.7 99.8 115.7C102.2 115.7 104.6 116 107 116C114 116.1 121 116 128 116C129.8 116 131.6 116 133.4 116C137.5 116 139.8 115.6 140.3 110.9C141 103.4 134.6 101.9 128.8 100.3C125.7 99.4 122.6 98.5 119.5 97.6C114.3 96.1 108.9 95 103.9 92.8C99.5 90.7 95.5 87.8 90.9 86C88 84.8 85 84.5 81.8 84.2C70.6 83.3 69.5 80 68 69.5C57.8 68.7 47.6 68.3 37.4 67.9Z',
-  cross: 'M91.2 158.7C86.3 153.8 84.1 143 82.1 136.3C81 133.1 79.7 130 78.9 126.7C77.9 122.5 77.4 118.2 76.5 113.9C75.1 107.4 75.8 98.6 68.2 95.8C62.6 93.6 56.1 96.1 53.8 101.8C52.6 104.6 52.4 107.8 51.6 110.8C50.5 115.3 49.1 119.3 49.7 124C50.1 127 50.9 129.9 51.1 132.9C51.4 136.9 50.9 141 51.8 144.9C52.5 147.8 53.7 150.6 54.6 153.4C56.3 158.8 57.8 164.5 58.8 170C59.9 176 59.1 182.1 59.9 188.1C60.5 192.1 61.8 195.8 62.6 199.8C63.6 204.2 64 208.7 64.5 213.2C65.5 222.2 66.2 231.3 66 240.4C65.9 247.5 64.4 255 65.6 262C102.9 262 140.3 262 177.6 262C179.3 253.7 179.8 245.3 181.8 237C183.3 231.1 186.5 225.9 189.1 220.3C191 216.6 192.4 212.6 194.6 209C196.7 205.7 199.5 202.7 202.5 200.1C204.3 198.4 206.3 197 207.9 195.1C210.4 192.3 211.5 188.7 213.5 185.5C215 182.8 217.3 180.7 218.7 177.9C220.3 175 220.6 171.8 221.5 168.7C222 166.4 223 164.1 223.4 161.8C224 157.4 222 152.8 217.6 151.2C214.8 150.1 211.4 150.3 208.8 152C206.3 153.5 204.9 156.2 203.2 158.4C201.6 160.5 199.8 162.4 198.2 164.6C196.7 166.5 195.4 168.7 193.9 170.7C191.2 174.2 187.6 177.3 184.4 180.4C181.9 182.7 173.1 190 170 186C167.2 182.5 172.3 173.5 174.2 170.2C176 167.2 178.2 164.4 179.4 161C180.7 157.6 181.2 153.9 182.5 150.5C183.7 147.2 185.6 144.2 186.4 140.8C187.1 137.1 186.8 133.3 187.2 129.6C187.4 127.1 187.9 124.6 187.5 122.2C186.6 116.9 182 113.3 176.8 113.4C169.1 113.5 167.5 119.6 164.4 125.3C163.2 127.7 161.6 130 160.4 132.4C159.2 135 158.3 137.7 157 140.2C155.5 142.9 153.5 145.3 151.9 147.9C149.9 151.3 148.2 154.7 146 158C143.7 161.3 137.4 171.9 132.5 170.5C127.9 169.1 126.5 158.2 125.8 154.2C125.2 150.7 124.5 147.2 124.2 143.7C123.9 141.1 123.8 138.4 123.4 135.7C122.9 132 121.6 128.3 121 124.6C120.4 120.7 120.4 116.8 119.8 112.9C119.4 109.9 118.3 106.9 117.7 103.9C116.3 97.1 116.3 89.3 108.2 87.1C105.6 86.4 102.8 86.5 100.4 87.6C93.1 90.7 93.7 98.1 92.7 104.7C92.1 108.1 91.1 111.4 91.1 114.8C91 119.1 91.9 123.3 91.9 127.6C91.9 131.9 91.2 136.1 91.6 140.4C91.9 144.9 94 152.4 92.5 156.7C92.2 157.5 91.7 158 91.2 158.7Z',
-  under: 'M143.2 120C137.7 121.7 135.1 127.7 132.2 132.2C129.6 136.3 127.2 140.5 124.3 144.3C122.1 147.4 119.4 150.1 117.2 153.2C115.6 155.6 114.2 158.1 112.5 160.5C110.1 163.9 107.3 167 104.6 170.2C102 173.4 99.4 176.8 96.6 179.8C93.6 182.9 90.1 185.6 87.5 189.1C84.9 192.5 83.3 196.6 81.2 200.4C79.2 203.9 76.8 207.2 74.6 210.6C70.9 216.2 67.2 221.9 63.5 227.5C61.2 231 58.4 234.5 56.7 238.3C55.7 240.6 55.2 243.1 55.1 245.6C54.8 260.9 72.1 270.3 84.8 261.6C88.4 259.1 90.5 255.5 92.6 251.8C98.5 241.2 104.1 230.3 110.4 220C113.1 215.5 116.5 211.6 119.1 207.1C120.4 204.7 121.6 202.2 123 199.8C126.8 193.6 131.2 187.7 135.4 181.8C140.2 175.3 145 172.5 147.4 164.2C148.3 161 148.9 157.9 150.1 154.9C151.7 150.7 153.4 146.5 155.1 142.3C156.6 138.8 158.6 135.1 158.6 131.2C158.7 123.1 150.9 117.6 143.2 120Z',
   /* trazos:fin */
 } as Record<string, string>;
 
@@ -111,7 +118,7 @@ const white = (m: number) => Math.floor(m / 12) * 7 + STEP[m % 12];
 interface Board { x: number; y: number; k: number; h: number; from: number; n: number }
 const cx = (b: Board, m: number) => b.x + (white(m) - white(b.from) + (black(m) ? 1 : 0.5)) * b.k;
 
-function Teclas({ b, on = {}, name = {} }: { b: Board; on?: Record<number, Side>; name?: Record<number, string> }) {
+function Teclas({ b, on = {}, name = {}, negras = {} }: { b: Board; on?: Record<number, Side>; name?: Record<number, string>; negras?: Record<number, string> }) {
   const all: number[] = [];
   for (let m = b.from; white(m) < white(b.from) + b.n; m++) all.push(m);
   const w = b.k * b.n, bw = b.k * 0.58, bh = b.h * 0.6;
@@ -130,7 +137,7 @@ function Teclas({ b, on = {}, name = {} }: { b: Board; on?: Record<number, Side>
       })}
       {all.filter((m) => black(m) && white(m) < white(b.from) + b.n - 1).map((m) => (
         <g key={m}><path d={`M${cx(b, m) - bw / 2} ${b.y}h${bw}v${bh - 4}q0 4 -4 4h${-(bw - 8)}q-4 0 -4 -4z`} fill={C.ink} />
-          <rect x={cx(b, m) - bw / 2 + 3} y={b.y} width={bw - 6} height={bh - 8} rx={2} fill={C.brown} /></g>
+          <rect x={cx(b, m) - bw / 2 + 3} y={b.y} width={bw - 6} height={bh - 8} rx={2} fill={negras[m] ?? C.brown} /></g>
       ))}
       <rect x={b.x - 1.5} y={b.y - 4} width={w + 3} height={7} rx={2} fill={C.felt} />
     </g>
@@ -140,92 +147,245 @@ function Teclas({ b, on = {}, name = {} }: { b: Board; on?: Record<number, Side>
 /* ---------- Manos ---------- */
 
 type Tip = [x: number, y: number, r: number, fromX: number, fromY: number];
-/** Puntas de los dedos 1 a 5 (derecha) y la articulación anterior, en las unidades de cada silueta. */
-const OPEN: Tip[] = [[0, 95, 8.2, 10, 117], [43, 35, 7.7, 45.5, 52], [78, 22, 7.9, 77.5, 41], [111.5, 33, 7.6, 109, 50], [140.5, 64, 6.8, 135, 78]];
-const PLAY: Tip[] = [[17, 68, 9.6, 11, 92], [51, 40, 9.2, 48.5, 54], [85, 28, 9.5, 84, 42], [118.5, 34, 9.2, 117.5, 47], [152, 58, 8.2, 150, 70]];
-const CROSS: Tip[] = [[64, 106, 11.2, 63.5, 121], [105, 98, 11.5, 105.5, 115], [177, 124, 10.8, 173, 138], [214, 160, 9.7, 208, 172]];
+/** Manos dibujadas con el modelo 3D (hand3d.ts), en las unidades de cada lámina: [imagen, x, y, ancho, alto]. */
+const FOTO = {
+  abierta: [abierta, -14, 0, 210, 250], palma: [palma, -24, 0, 210, 250], teclas: [teclas, -34, -6, 240, 240], paso: [paso, -20, 40, 340, 220], pasoPulgar: [pasoPulgar, -20, 40, 340, 220],
+  curva: [perfil, -90, -14, 290, 164], plana: [plana, -90, -14, 290, 164], hundida: [hundida, -90, -14, 290, 164], pulgar: [pulgar, -10, 0, 190, 128], pulgarMal: [pulgarMal, -10, 0, 190, 128], yema: [yema, -10, 0, 190, 180],
+} as const;
+const Foto = ({ de, opacity }: { de: keyof typeof FOTO; opacity?: number }) => { const [href, x, y, width, height] = FOTO[de]; return <image href={href} x={x} y={y} width={width} height={height} opacity={opacity} />; };
+/** Puntas de los dedos 1 a 5 (derecha) y hacia dónde vuelven, en las unidades de cada imagen. */
+const OPEN: Tip[] = [[-1.5, 131, 8, 32, 147], [47.6, 46.8, 8, 58, 90], [88.6, 36.2, 8, 88, 85], [129.4, 51.3, 8, 118, 95], [162.4, 86.2, 7, 138, 122]];
+const PLAY: Tip[] = [[12, 72, 9, 25, 95], [50.5, 28, 9, 53, 68], [84.5, 21, 9, 85, 62], [119, 26, 9, 117.5, 66], [153.5, 43, 9, 148, 78]];
 /** Punto a distancia `d` de la punta, siguiendo el dedo hacia fuera. */
 const beyond = ([x, y, , a, b]: Tip, d: number): [number, number] => { const l = Math.hypot(x - a, y - b); return [x + ((x - a) / l) * d, y + ((y - b) / l) * d]; };
 
-function Unas({ tips }: { tips: Tip[] }) {
-  return <g fill={C.nail}>{tips.map((t, i) => {
-    const [x, y] = beyond(t, -t[2] * 0.12), a = (Math.atan2(t[0] - t[3], t[4] - t[1]) * 180) / Math.PI, w = t[2] * 0.6;
-    return <rect key={i} x={-w} y={-t[2] * 0.72} width={w * 2} height={t[2] * 1.5} rx={w * 0.92} transform={`translate(${x} ${y}) rotate(${a})`} />;
-  })}</g>;
-}
-
-/** Mano vista desde arriba. La izquierda es la derecha en espejo, con la luz corregida. */
-function Mano({ d, tips, h, x, y, s, sombra, puno }: { d: string; tips: Tip[]; h: Side; x: number; y: number; s: number; sombra?: boolean; puno?: [cx: number, y: number, half: number] }) {
+/** Mano vista desde arriba, con su manga si hace falta. La izquierda es la derecha en espejo. */
+function Mano({ de, h, x, y, s, puno }: { de: 'abierta' | 'teclas'; h: Side; x: number; y: number; s: number; puno?: [cx: number, y: number, half: number] }) {
   const f = h === 'R' ? 1 : -1;
   return (
-    <g>
-      {sombra && <path d={d} fill={C.ink} opacity={0.2} transform={`translate(${x + 5} ${y + 6}) scale(${f * s} ${s})`} />}
-      <g transform={`translate(${x} ${y}) scale(${f * s} ${s})`}>
-        <Flat d={d} c={C.blush} s={C.shade} dx={-2.8 * f} dy={-2} />
-        <Unas tips={tips} />
-        {puno && <g>
-          <path d={`M${puno[0] - puno[2]} ${puno[1]}q${puno[2]} 9 ${puno[2] * 2} 0l5 90h${-(puno[2] * 2 + 10)}z`} fill={toneD(h)} />
-          <path d={`M${puno[0] - puno[2]} ${puno[1]}q${puno[2]} 9 ${puno[2] * 2} 0l${f > 0 ? -5 : 5} 90h${-(puno[2] * 2)}z`} fill={tone(h)} />
-          <path d={`M${puno[0] - puno[2] - 0.4} ${puno[1] + 9}q${puno[2]} 9 ${puno[2] * 2 + 0.8} 0`} fill="none" stroke={toneD(h)} stroke-width={2} />
-        </g>}
-      </g>
+    <g transform={`translate(${x} ${y}) scale(${f * s} ${s})`}>
+      <Foto de={de} />
+      {puno && <g>
+        <path d={`M${puno[0] - puno[2]} ${puno[1]}q${puno[2]} 9 ${puno[2] * 2} 0l5 90h${-(puno[2] * 2 + 10)}z`} fill={toneD(h)} />
+        <path d={`M${puno[0] - puno[2]} ${puno[1]}q${puno[2]} 9 ${puno[2] * 2} 0l${f > 0 ? -5 : 5} 90h${-(puno[2] * 2)}z`} fill={tone(h)} />
+        <path d={`M${puno[0] - puno[2] - 0.4} ${puno[1] + 9}q${puno[2]} 9 ${puno[2] * 2 + 0.8} 0`} fill="none" stroke={toneD(h)} stroke-width={2} />
+      </g>}
     </g>
   );
 }
 
-/* ---------- Unidad 1 ---------- */
+/* ---------- El cuerpo y las manos ---------- */
 
-function Postura() {
-  const k = 0.62, o = [192, 78];
+const Bien = ({ x, y, r = 12 }: { x: number; y: number; r?: number }) => (
+  <g transform={`translate(${x} ${y}) scale(${r / 12})`}><circle r={12} fill={C.sun} /><path d="M-5.4 0.2l4 4.4 7-8.4" fill="none" stroke={C.ink} stroke-width={3} stroke-linecap="round" stroke-linejoin="round" /></g>
+);
+const Mal = ({ x, y, r = 12 }: { x: number; y: number; r?: number }) => (
+  <g transform={`translate(${x} ${y}) scale(${r / 12})`}><circle r={12} fill={C.felt} /><path d="M-4.4-4.4l8.8 8.8m0-8.8l-8.8 8.8" stroke="#fff" stroke-width={3} stroke-linecap="round" /></g>
+);
+const PW = 165;
+/** Dos viñetas lado a lado: a la izquierda lo que se busca, a la derecha lo que hay que evitar. */
+function BienMal({ label, h = 122, bien, mal, si, no }: { label: string; h?: number; bien: string; mal: string; si: ComponentChildren; no: ComponentChildren }) {
+  const [id] = useState(() => `figv${++seq}`);
   return (
-    <Fig h={234} top={24} label="Una persona sentada al piano, de perfil. Usa solo la mitad delantera de la banqueta, tiene los pies en el suelo y el codo a la altura de las teclas. En detalle, la mano curvada como si sujetara una naranja.">
-      <rect x={0} y={226} width={340} height={8} rx={4} fill={C.pale} />
-      {/* piano */}
-      <path d="M176 44a8 8 0 0 1 8-8h148a8 8 0 0 1 8 8v182H176z" fill={C.ink} />
-      <path d="M118 127h60v12h-54q-6 0-6-6z" fill={C.ink} />
-      <path d="M161 139h9v87h-13v-4l4-4z" fill={C.brown} />
-      <path d="M121 122h55v5h-52q-3 0-3-3z" fill={C.ivory} /><path d="M148 117h28v5h-28z" fill={C.ink} />
-      {/* banqueta */}
-      <path d="M8 168h6l3 58h-6zM62 168h6l-3 58h-6z" fill={C.brown} />
-      <rect x={4} y={160} width={68} height={9} rx={2} fill={C.ink} /><rect x={4} y={152} width={68} height={10} rx={5} fill={C.felt} />
-      {/* persona */}
-      <g transform="translate(-28 0)">
-        <path d={P.leg} fill={C.ink} transform="translate(9 0)" /><path d={P.shoe1} fill={C.ink} transform="translate(9 0)" />
-        <path d={P.neck} fill={C.shade} />
-        <Flat d={P.head} c={C.blush} s={C.shade} dx={-1.6} dy={-1.4} />
-        <path d={P.hair} fill={C.ink} />
-        <Flat d={P.leg} c={C.brown} s={C.ink} dx={-1} dy={-2.4} />
-        <path d={P.shoe1} fill={C.deep} />
-        <Flat d={P.torso} c={C.sun} s={C.sunD} />
-        <Flat d={P.miniHand} c={C.blush} s={C.shade} dx={-1} dy={-1.2} />
-        <Flat d={P.arm} c="#FFD35F" s={C.sunD} dx={-1.4} dy={-2} />
-      </g>
-      {/* línea de altura */}
-      <path d="M71 119H146" stroke={C.felt} stroke-width={2.4} stroke-linecap="round" stroke-dasharray="0.1 5.4" />
-      <text class="soft" x={104} y={86}>misma</text><text class="soft" x={104} y={102}>altura</text>
-      {/* detalle */}
-      <clipPath id="figLupa"><circle cx={258} cy={118} r={70} /></clipPath>
-      <g clip-path="url(#figLupa)">
-        <rect x={180} y={40} width={160} height={160} fill={C.felt} />
-        <g transform={`translate(${o[0]} ${o[1]}) scale(${k})`}>
-          <Flat d={P.sideRing} c="#DD9B8F" s="#C98578" /><Flat d={P.sideMid} c="#ECB3A8" s="#D8958A" />
-          <circle cx={120} cy={92} r={24} fill={C.sun} />
-          <Flat d={P.sideHand} c={C.blush} s={C.shade} /><Flat d={P.sideThumb} c={C.blush} s={C.shade} />
-          <path d="M-60 111h270v60h-270z" fill={C.ivory} /><path d="M-60 124h270v60h-270z" fill={C.lip} />
-        </g>
-      </g>
-      <circle cx={258} cy={118} r={70} fill="none" stroke={C.ivory} stroke-width={3} />
+    <Fig h={h + 32} label={label}>
+      <clipPath id={id}><rect width={PW} height={h} rx={14} /></clipPath>
+      {[si, no].map((c, i) => <g key={i} transform={`translate(${i * (340 - PW)} 0)`}><g clip-path={`url(#${id})`}><rect width={PW} height={h} fill={i ? C.pale : C.tint} />{c}</g></g>)}
+      <Bien x={13} y={h + 18} /><text x={32} y={h + 23}>{bien}</text>
+      <Mal x={340 - PW + 13} y={h + 18} /><text x={340 - PW + 32} y={h + 23}>{mal}</text>
     </Fig>
   );
 }
 
+/** El borde del teclado visto de lado: tecla blanca, su frente y la madera de debajo. */
+const Canto = ({ x, y = 111, w = 260, baja = 0 }: { x: number; y?: number; w?: number; baja?: number }) => (
+  <g>
+    <path d={`M${x + 9} ${y + 24}h${w}v80h${-w}z`} fill={C.ink} />
+    <path d={`M${x + 112} ${y - 15}q0-3 3-3h${w}v24h${-w - 3}z`} fill={C.ink} />
+    {baja > 0 && <path d={`M${x} ${y + 4}q0-4 4-4h${w}v20h${-w - 4}z`} fill={C.lip} />}
+    <path d={`M${x} ${y + baja + 4}q0-4 4-4h${w}v26h${-w - 4}z`} fill={C.lip} />
+    <path d={`M${x} ${y + baja + 4}q0-4 4-4h${w}v13h${-w - 4}z`} fill={C.ivory} />
+    <path d={`M${x} ${y + baja + 0.8}h${w}`} stroke={C.line} stroke-width={1.6} />
+  </g>
+);
+
+/** Mano de perfil, desde el lado del pulgar. La superficie de la tecla está en y=111 y su borde en x=92. */
+const Perfil = ({ de, naranja }: { de: 'curva' | 'plana' | 'hundida'; naranja?: boolean }) => (
+  <g>{naranja && <><circle cx={117} cy={80} r={29} fill={C.sunD} /><circle cx={115.5} cy={78.5} r={27} fill={C.sun} /></>}<Foto de={de} /></g>
+);
+const Guia = ({ d }: { d: string }) => <path d={d} fill="none" stroke={C.felt} stroke-width={3.4} stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="0.1 7" />;
+
+/** Persona sentada, de perfil. Mide como si 143 unidades fueran un metro; el suelo está en y=226. */
+function Persona({ brazo = P.arm, puno }: { brazo?: string; puno?: [x: number, y: number] }) {
+  return (
+    <g>
+      <path d={P.leg} fill={C.ink} transform="translate(9 0)" /><path d={P.shoe1} fill={C.ink} transform="translate(9 0)" />
+      <path d={P.neck} fill={C.shade} />
+      <Flat d={P.head} c={C.blush} s={C.shade} dx={-1.6} dy={-1.4} />
+      <path d={P.hair} fill={C.ink} />
+      <Flat d={P.leg} c={C.brown} s={C.ink} dx={-1} dy={-2.4} />
+      <path d={P.shoe1} fill={C.deep} />
+      <Flat d={P.torso} c={C.sun} s={C.sunD} />
+      {puno ? <g transform={`translate(${puno[0]} ${puno[1]})`}><Flat d={P.puno} c={C.blush} s={C.shade} dx={-1} dy={-1.2} /></g> : <Flat d={P.miniHand} c={C.blush} s={C.shade} dx={-1} dy={-1.2} />}
+      <Flat d={brazo} c="#FFD35F" s={C.sunD} dx={-1.4} dy={-2} />
+    </g>
+  );
+}
+/** Banqueta en x..x+68, a la altura de la persona. */
+const Banqueta = ({ x }: { x: number }) => (
+  <g>
+    <path d={`M${x + 4} 168h6l3 58h-6zM${x + 58} 168h6l-3 58h-6z`} fill={C.brown} />
+    <rect x={x} y={160} width={68} height={9} rx={2} fill={C.ink} /><rect x={x} y={152} width={68} height={10} rx={5} fill={C.felt} />
+  </g>
+);
+/** Piano vertical de perfil. `x` es el borde de las teclas; el mueble empieza 58 más allá. */
+const Piano = ({ x, w = 100, movil }: { x: number; w?: number; movil?: boolean }) => (
+  <g>
+    <path d={`M${x + 56} 44a8 8 0 0 1 8-8h${w - 8}a8 8 0 0 1 8 8v182h${-w - 8}z`} fill={C.ink} />
+    <path d={`M${x - 2} 127h60v12h-54q-6 0-6-6z`} fill={C.ink} />
+    <path d={`M${x + 41} 139h9v87h-13v-4l4-4z`} fill={C.brown} />
+    <path d={`M${x + 1} 122h55v5h-52q-3 0-3-3z`} fill={C.ivory} /><path d={`M${x + 28} 117h28v5h-28z`} fill={C.ink} />
+    {movil && <g><path d={`M${x + 40} 106h18v5h-18z`} fill={C.brown} /><g transform={`translate(${x + 43} 105) rotate(12)`}><rect x={-0.5} y={-42} width={6} height={42} rx={2} fill={C.soft} /><rect x={-0.5} y={-39} width={2.4} height={36} rx={1} fill={C.sky} /></g></g>}
+  </g>
+);
+const Suelo = ({ y = 226 }: { y?: number }) => <rect x={0} y={y} width={340} height={8} rx={4} fill={C.pale} />;
+
+function Postura() {
+  return (
+    <Fig h={256} top={24} label="Una persona sentada al piano, de perfil. Tiene la espalda recta, ocupa la mitad delantera de la banqueta, los pies apoyados en el suelo y el codo a la misma altura que las teclas.">
+      <Suelo /><Piano x={180} w={90} movil /><Banqueta x={64} />
+      <g transform="translate(32 0)"><Persona /></g>
+      <Guia d="M92 66V148" /><Guia d="M133 119H205" />
+      <text class="soft end" x={82} y={104}>espalda</text><text class="soft end" x={82} y={121}>recta</text>
+      <text class="soft" x={164} y={86}>misma</text><text class="soft" x={164} y={102}>altura</text>
+      <path d="M166 230H216" stroke={C.felt} stroke-width={3.4} stroke-linecap="round" /><text class="soft mid" x={190} y={251}>pies en el suelo</text>
+    </Fig>
+  );
+}
+
+function Distancia() {
+  const k = 0.8, v = `translate(0 ${184 - 236 * k}) scale(${k})`;
+  /** El puño toca el fondo del teclado. */
+  const Toca = ({ x, y }: { x: number; y: number }) => <path d={`M${x} ${y - 12}l3-9M${x - 9} ${y - 11}l-3-8`} stroke={C.felt} stroke-width={3} stroke-linecap="round" />;
+  return (
+    <BienMal h={184} bien="llega justo" mal="demasiado cerca"
+      label="Dos personas miden la distancia al piano con los brazos por delante y los puños cerrados. A la primera, con el brazo estirado, el puño le llega justo al fondo, detrás de las teclas. La segunda está tan cerca que tiene que doblar el brazo."
+      si={<g transform={v}><Suelo /><Piano x={99} w={60} /><Banqueta x={6} /><g transform="translate(-26 0)"><Persona brazo={P.armRecto} puno={[163, 99]} /></g><Toca x={150} y={99} /></g>}
+      no={<g transform={v}><Suelo /><Piano x={99} w={60} /><Banqueta x={38} /><g transform="translate(6 0)"><Persona brazo={P.armCorto} puno={[131, 100]} /></g><Toca x={150} y={99} /></g>} />
+  );
+}
+
+/** Pantalla de la app en miniatura: notas que caen y un teclado. */
+const Movil = ({ x, y, w, h }: { x: number; y: number; w: number; h: number }) => {
+  const b: Board = { x: x + 5, y: y + h - 30, k: (w - 10) / 6, h: 25, from: 60, n: 6 }, kx = (i: number) => b.x + i * b.k;
+  return (
+    <g>
+      <rect x={x} y={y} width={w} height={h} rx={8} fill={C.soft} /><rect x={x + 1.6} y={y + 1.6} width={w - 3.2} height={h - 3.2} rx={7} fill={C.ink} />
+      <rect x={b.x} y={y + 7} width={w - 10} height={h - 14} rx={3} fill={C.stage} />
+      {[[0, 0.62, 0.2, 0], [2, 0.36, 0.2, 0], [4, 0.1, 0.2, 0], [1, 0.3, 0.32, 1]].map(([i, t, l, s]) => <rect key={i} x={kx(i) + 1} y={y + 8 + t * (h - 40)} width={b.k - 2} height={l * (h - 40)} rx={2.5} fill={s ? C.sky : C.sun} />)}
+      {[0, 1, 2, 3, 4, 5].map((i) => <rect key={i} x={kx(i) + 0.4} y={b.y} width={b.k - 0.8} height={b.h - 1} rx={1.5} fill={C.ivory} />)}
+      {[1, 2, 4, 5].map((i) => <rect key={i} x={kx(i) - b.k * 0.28} y={b.y} width={b.k * 0.56} height={b.h * 0.6} fill={C.ink} />)}
+    </g>
+  );
+};
+
+function DondeMovil() {
+  const b: Board = { x: 4, y: 158, k: 23.7, h: 50, from: 48, n: 14 };
+  return (
+    <Fig h={212} label="El piano visto de frente. El móvil está de pie en el atril, justo encima de las teclas, con la pantalla mirando hacia ti. El sonido sube desde las teclas hasta él.">
+      <path d="M2 12q0-10 10-10h316q10 0 10 10v154H2z" fill={C.ink} />
+      <path d="M70 20h200l10 92H60z" fill={C.brown} />
+      <Movil x={133} y={8} w={74} h={104} />
+      <rect x={54} y={111} width={232} height={9} rx={3} fill={C.soft} />
+      <text class="inv mid" x={98} y={72}>atril</text>
+      {[11, 21, 31].map((r, i) => <path key={r} class="fig-onda" style={{ animationDelay: `${i * 0.25 - 2}s` }} d={`M${170 - r * 0.77} ${156 - r * 0.64}A${r} ${r} 0 0 1 ${170 + r * 0.77} ${156 - r * 0.64}`} fill="none" stroke={C.sun} stroke-width={3.4} stroke-linecap="round" />)}
+      <Teclas b={b} />
+    </Fig>
+  );
+}
+
+const V68 = 'translate(20 0) scale(0.76)';
+const ManoCurva = () => (
+  <BienMal bien="redonda" mal="plana" label="Dos manos de perfil sobre las teclas. La primera está redonda, como si sujetara una naranja, y toca con las puntas de los dedos. La segunda tiene los nudillos hundidos y los dedos tumbados sobre la tecla."
+    si={<g transform={V68}><Canto x={92} /><Perfil de="curva" naranja /></g>} no={<g transform={V68}><Canto x={92} /><Perfil de="plana" /></g>} />
+);
+const Muneca = () => (
+  <BienMal bien="a la altura" mal="hundida" label="Dos manos de perfil. En la primera, el antebrazo, la muñeca y el dorso siguen una línea recta. En la segunda, la muñeca cae por debajo de las teclas y la mano se queda colgada."
+    si={<g transform={V68}><Canto x={92} /><Perfil de="curva" /><Guia d="M-46 24L82 18" /></g>}
+    no={<g transform={V68}><Canto x={92} /><Perfil de="hundida" /><Guia d="M-46 88L-4 97L80 30" /></g>} />
+);
+
+function PulgarLado() {
+  return (
+    <BienMal bien="de lado" mal="doblado" label="El pulgar visto de cerca, con la uña hacia ti. En la primera viñeta va estirado y toca la tecla con el borde, junto a la uña. En la segunda se dobla y pincha la tecla con la punta."
+      si={<g><Canto x={60} y={108} /><ellipse cx={86} cy={108} rx={15} ry={5.5} fill={C.felt} /><Foto de="pulgar" /></g>}
+      no={<g><Canto x={60} y={108} /><ellipse cx={91} cy={108} rx={8.5} ry={4.5} fill={C.felt} /><Foto de="pulgarMal" /></g>} />
+  );
+}
+
+function Yemas() {
+  return (
+    <Fig h={204} label="A la izquierda, la palma de la mano con las cinco yemas marcadas: la parte blanda de la punta de cada dedo. A la derecha, un dedo de perfil que apoya la yema en la tecla, con la uña mirando hacia arriba.">
+      <clipPath id="figPalma"><rect x={-20} y={0} width={190} height={204} /></clipPath>
+      <g clip-path="url(#figPalma)"><g transform="translate(12 4) scale(0.76)">
+        <Foto de="palma" />
+        {OPEN.map((t, i) => <circle key={i} cx={172 - t[0]} cy={t[1] - 1} r={7} fill={C.felt} />)}
+        <path d="M49 222q33 9 66 0l5 90h-76z" fill={C.sun} /><path d="M48.6 231q33 9 66.8 0" fill="none" stroke={C.sunD} stroke-width={2} />
+      </g></g>
+      <clipPath id="figYema"><rect x={156} y={14} width={184} height={176} rx={14} /></clipPath>
+      <g clip-path="url(#figYema)">
+        <rect x={156} y={14} width={184} height={176} fill={C.tint} />
+        <g transform="translate(164 6)">
+          <path d="M-20 144h220v60h-220z" fill={C.lip} /><path d="M-20 144h220v26h-220z" fill={C.ivory} /><path d="M-20 144.6h220" stroke={C.line} stroke-width={1.8} />
+          <ellipse cx={126} cy={144} rx={25} ry={8} fill={C.felt} />
+          <g transform="translate(12 6)"><Foto de="yema" /></g>
+          <text class="mid" x={126} y={166.5}>yema</text>
+        </g>
+      </g>
+    </Fig>
+  );
+}
+
+function Peso() {
+  return (
+    <Fig h={176} top={8} label="Una mano de perfil. Primero está levantada, sin fuerza, y después cae sobre la tecla con el peso del brazo. La tecla baja sola.">
+      <clipPath id="figPeso"><rect x={0} y={8} width={340} height={168} rx={14} /></clipPath>
+      <g clip-path="url(#figPeso)">
+        <rect y={8} width={340} height={168} fill={C.tint} />
+        <g transform="translate(60 12) scale(1.02)">
+          <Canto x={98} baja={6} w={240} />
+          <g opacity={0.32} transform="rotate(-17 -60 78)"><Perfil de="curva" /></g>
+          <g class="fig-cae" style={{ transformOrigin: '-60px 78px' }}><g transform="translate(0 6)"><Perfil de="curva" /></g></g>
+          <path d="M196 34V72" stroke={C.felt} stroke-width={7} stroke-linecap="round" /><path d="M196 90l-12-17h24z" fill={C.felt} stroke={C.felt} stroke-width={3} stroke-linejoin="round" />
+        </g>
+      </g>
+    </Fig>
+  );
+}
+
+const DEDOS = ['pulgar', 'índice', 'corazón', 'anular', 'meñique'];
+function DedosDe({ h }: { h: Side }) {
+  const s = 0.76, f = h === 'R' ? 1 : -1, x = 170 - f * 66, y = 38;
+  return (
+    <Fig h={236} label={`La mano ${h === 'R' ? 'derecha' : 'izquierda'} vista desde arriba, con los dedos numerados: el pulgar es el 1, el índice el 2, el corazón el 3, el anular el 4 y el meñique el 5.`}>
+      <clipPath id="figMano1"><rect y={0} width={340} height={236} /></clipPath>
+      <g clip-path="url(#figMano1)"><Mano de="abierta" h={h} x={x} y={y} s={s} puno={[88, 222, 33]} /></g>
+      {OPEN.map((t, i) => {
+        const [a, b] = beyond(t, t[2] + 19), px = x + f * a * s, py = y + b * s, out = (i < 2 ? -1 : 1) * f;
+        return <g key={i}><Dedo x={px} y={py} f={i + 1} h={h} r={14} />
+          <text class={i === 2 ? 'mid' : out < 0 ? 'end' : ''} x={i === 2 ? px : px + out * 20} y={i === 2 ? py - 20 : py + 5}>{DEDOS[i]}</text></g>;
+      })}
+    </Fig>
+  );
+}
+
+/** Las dos manos vistas desde arriba, numeradas en espejo. */
 function Dedos() {
-  const s = 0.8, y = 20, R = 198, L = 142;
+  const s = 0.72, y = 16, R = 201, L = 139;
   return (
     <Fig h={236} label="Las dos manos vistas desde arriba con los dedos numerados. En las dos, el pulgar es el 1, el índice el 2, el corazón el 3, el anular el 4 y el meñique el 5.">
       <clipPath id="figManos"><rect x={-20} y={-20} width={380} height={256} /></clipPath>
       <g clip-path="url(#figManos)">
-        <Mano d={P.open} tips={OPEN} h="L" x={L} y={y} s={s} puno={[88, 222, 33]} /><Mano d={P.open} tips={OPEN} h="R" x={R} y={y} s={s} puno={[88, 222, 33]} />
+        <Mano de="abierta" h="L" x={L} y={y} s={s} puno={[88, 222, 33]} /><Mano de="abierta" h="R" x={R} y={y} s={s} puno={[88, 222, 33]} />
       </g>
       {OPEN.map((t, i) => { const [a, b] = beyond(t, t[2] + 18); return <g key={i}><Dedo x={L - a * s} y={y + b * s} f={i + 1} h="L" /><Dedo x={R + a * s} y={y + b * s} f={i + 1} h="R" /></g>; })}
       <text class="soft" x={106} y={228}>izquierda</text><text class="soft end" x={234} y={228}>derecha</text>
@@ -233,7 +393,7 @@ function Dedos() {
   );
 }
 
-/* ---------- Unidad 2 ---------- */
+/* ---------- El ritmo ---------- */
 
 function Pulso() {
   const x0 = 150, B = 54;
@@ -417,34 +577,162 @@ function Perdido() {
   );
 }
 
-/* ---------- Unidad 4 ---------- */
-
-function ManoIzquierda() {
-  const b: Board = { x: 5, y: 6, k: 30, h: 128, from: 48, n: 11 }, s = 30 / 34, y = 60;
+/** Tres notas de carrerilla antes del primer uno. */
+function Anacrusa() {
+  const sp = 9, top = 24, x0 = 42, B = 42, base = 146, y = (g: number) => top + sp * 4 - (g * sp) / 2;
   return (
-    <Fig h={232} label="La mano izquierda sobre el teclado: el meñique, dedo 5, en el Do; el 4 en el Re, el 3 en el Mi, el 2 en el Fa y el pulgar, dedo 1, en el Sol. El Do central queda más a la derecha.">
-      <Teclas b={b} />
-      <clipPath id="figIzq"><rect x={-20} y={0} width={380} height={232} /></clipPath>
-      <g clip-path="url(#figIzq)"><Mano d={P.play} tips={PLAY} h="L" x={b.x + 5 * b.k} y={y} s={s} sombra /></g>
-      {PLAY.map((t, i) => { const [a, c] = beyond(t, -27); return <Dedo key={i} x={b.x + 5 * b.k - a * s} y={y + c * s} f={i + 1} h="L" r={10.5} />; })}
-      <path d={`M${cx(b, 60)} 142v13`} stroke={C.felt} stroke-width={2.4} stroke-linecap="round" /><text class="mid" x={cx(b, 60)} y={172}>Do central</text>
+    <Fig h={201} top={11} label="Una melodía en 4/4 que empieza antes del primer compás completo: tres notas de carrerilla en los pulsos 2, 3 y 4, y la cuarta, la que pesa, cae en el 1.">
+      {[0, 1, 2, 3, 4].map((i) => <path key={i} d={`M2 ${top + i * sp}H336`} stroke={C.ink} stroke-width={1.1} />)}
+      {[1, 3].map((i) => <Solfa key={i} g={'\uE084'} x={9} y={top + sp * i} size={sp * 4} />)}
+      {[3, 7].map((i) => <path key={i} d={`M${x0 + i * B - 1} ${top - 0.5}v${sp * 4 + 1}`} stroke={C.ink} stroke-width={i === 7 ? 3 : 1.6} />)}
+      {[-2, 0, 1, 2].map((g, i) => (
+        <g key={i}>{i === 0 && <path d={`M${x0 + B / 2 - 10} ${y(-2)}h20`} stroke={C.ink} stroke-width={1.3} />}
+          <Solfa g={i === 3 ? N.redonda : N.negra} x={x0 + (i + 0.5) * B - (i === 3 ? 7.5 : 5.5)} y={y(g)} size={sp * 4} fill={i === 3 ? C.ink : C.felt} /></g>
+      ))}
+      {Array.from({ length: 7 }, (_, i) => {
+        const x = x0 + i * B, uno = i === 3, h = uno ? 56 : 26;
+        return <g key={i}><rect x={x + 2} y={base - h} width={B - 5} height={h} rx={5} fill={i < 3 ? C.blush : uno ? C.sun : C.pale} /><text class={uno ? 'num uno' : 'num'} x={x + B / 2 - 0.5} y={base + 21}>{((i + 1) % 4) + 1}</text></g>;
+      })}
+      {([[0, 3, 'carrerilla'], [3, 4, 'primer compás']] as const).map(([i, n, t]) => (
+        <g key={t}><path d={`M${x0 + i * B + 3} 176v5h${n * B - 8}v-5`} fill="none" stroke={i ? C.soft : C.felt} stroke-width={1.8} stroke-linejoin="round" /><text class={i ? 'soft mid' : 'mid'} x={x0 + (i + n / 2) * B - 1} y={197}>{t}</text></g>
+      ))}
+      <Aguja x={x0} y={74} h={72} w={B * 7} beats={7} bpm={84} />
     </Fig>
   );
 }
 
-function Espejo() {
-  const b: Board = { x: 2, y: 34, k: 28, h: 118, from: 48, n: 12 }, s = 28 / 34, y = 79, rx = b.x + 7 * b.k, lx = b.x + 5 * b.k;
+const Mini = ({ h, x, y }: { h: Side; x: number; y: number }) => <Mano de="abierta" h={h} x={x} y={y} s={0.3} puno={[88, 214, 33]} />;
+function Turnos() {
+  const x0 = 70, W = 67;
   return (
-    <Fig h={232} label="Las dos manos en posición de Do. Los pulgares quedan en el centro y los dedos con el mismo número tocan a la vez, así que las manos se mueven en direcciones contrarias.">
-      <Teclas b={b} />
-      <clipPath id="figEsp"><rect x={-20} y={0} width={380} height={232} /></clipPath>
-      <g clip-path="url(#figEsp)"><Mano d={P.play} tips={PLAY} h="L" x={lx} y={y} s={s} sombra /><Mano d={P.play} tips={PLAY} h="R" x={rx} y={y} s={s} sombra /></g>
-      {PLAY.map((t, i) => { const [a, c] = beyond(t, -28); return <g key={i}><Dedo x={lx - a * s} y={y + c * s} f={i + 1} h="L" r={10} /><Dedo x={rx + a * s} y={y + c * s} f={i + 1} h="R" r={10} /></g>; })}
-      <path d="M170 164V226" stroke={C.felt} stroke-width={2.4} stroke-linecap="round" stroke-dasharray="0.1 6" />
-      <Flecha x1={152} x2={36} y={14} /><Flecha x1={188} x2={304} y={14} />
+    <Fig h={150} label="Primero toca la mano derecha mientras la izquierda espera; después toca la izquierda y espera la derecha, y así por turnos.">
+      <clipPath id="figTur"><rect x={-10} y={0} width={80} height={70} /></clipPath>
+      <g clip-path="url(#figTur)"><Mini h="R" x={6} y={0} /></g><g transform="translate(0 79)"><g clip-path="url(#figTur)"><Mini h="L" x={54} y={0} /></g></g>
+      {[0, 1].map((f) => [0, 1, 2, 3].map((i) => {
+        const x = x0 + i * W, y = f ? 94 : 14, on = i % 2 === f;
+        return <g key={`${f}${i}`}>{on ? <rect x={x + 2} y={y} width={W - 4} height={42} rx={9} fill={f ? C.sky : C.sun} /> : <rect x={x + 4} y={y + 2} width={W - 8} height={38} rx={8} fill="none" stroke="#B9A9A3" stroke-width={1.8} stroke-dasharray="4 5" />}
+          <text class={on ? 'mid' : 'soft mid'} x={x + W / 2} y={y + 26}>{on ? 'toca' : 'espera'}</text></g>;
+      }))}
+      <Aguja x={x0} y={4} h={142} w={W * 4} beats={8} bpm={66} />
     </Fig>
   );
 }
+
+/* ---------- Las manos en su sitio ---------- */
+
+const NOTAS = ['Do', 'Re', 'Mi', 'Fa', 'Sol'], BLANCAS = [0, 2, 4, 5, 7];
+/** Nombres sobre las cinco teclas de la mano, alineados con cada dedo. */
+const Nombres = ({ b, desde, y, central }: { b: Board; desde: number; y: number; central?: boolean }) => (
+  <g>{BLANCAS.map((n, i) => <text key={n} class={central && !i ? 'end' : 'mid'} x={cx(b, desde + n) + (central && !i ? 11 : 0)} y={y} style={i ? undefined : { fill: C.felt, fontWeight: 800 }}>{central && !i ? 'Do central' : NOTAS[i]}</text>)}</g>
+);
+/** Una mano apoyada en Do, Re, Mi, Fa y Sol. `s` = ancho de tecla / 34. */
+function EnDo({ b, h, y, solo }: { b: Board; h: Side; y: number; solo?: number[] }) {
+  const f = h === 'R' ? 1 : -1, s = b.k / 34, x = h === 'R' ? cx(b, 60) - b.k / 2 : cx(b, 55) + b.k / 2;
+  return (
+    <g><Mano de="teclas" h={h} x={x} y={y} s={s} />
+      {PLAY.map((t, i) => { const [a, c] = beyond(t, -27); return (!solo || solo.includes(i + 1)) && <Dedo key={i} x={x + f * a * s} y={y + c * s} f={i + 1} h={h} r={b.k * 0.35} />; })}</g>
+  );
+}
+
+function IzquierdaEnDo() {
+  const b: Board = { x: 5, y: 28, k: 30, h: 124, from: 48, n: 11 };
+  return (
+    <Fig h={236} label="La mano izquierda sobre el teclado: el meñique, dedo 5, en el Do; el 4 en el Re, el 3 en el Mi, el 2 en el Fa y el pulgar, dedo 1, en el Sol. El Do central queda más a la derecha.">
+      <Teclas b={b} /><Nombres b={b} desde={48} y={17} />
+      <clipPath id="figIzq"><rect x={-20} y={0} width={380} height={236} /></clipPath>
+      <g clip-path="url(#figIzq)"><EnDo b={b} h="L" y={78} /></g>
+      <path d={`M${cx(b, 60)} 160v13`} stroke={C.felt} stroke-width={2.4} stroke-linecap="round" /><text class="mid" x={cx(b, 60)} y={190}>Do central</text>
+    </Fig>
+  );
+}
+function DerechaEnDo() {
+  const b: Board = { x: 5, y: 28, k: 30, h: 124, from: 53, n: 11 };
+  return (
+    <Fig h={236} label="La mano derecha sobre el teclado: el pulgar, dedo 1, en el Do central; el 2 en el Re, el 3 en el Mi, el 4 en el Fa y el meñique, dedo 5, en el Sol.">
+      <Teclas b={b} /><Nombres b={b} desde={60} y={17} central />
+      <clipPath id="figDer"><rect x={-20} y={0} width={380} height={236} /></clipPath>
+      <g clip-path="url(#figDer)"><EnDo b={b} h="R" y={78} /></g>
+    </Fig>
+  );
+}
+function DosManosEnDo() {
+  const b: Board = { x: 2, y: 30, k: 28, h: 118, from: 48, n: 12 };
+  return (
+    <Fig h={228} label="Las dos manos en su sitio. La izquierda va del Do grave al Sol, con el meñique en el Do. La derecha va del Do central al Sol, con el pulgar en el Do. Entre los dos pulgares quedan libres el La y el Si.">
+      <Teclas b={b} /><Nombres b={b} desde={48} y={18} /><Nombres b={b} desde={60} y={18} />
+      <clipPath id="figDos"><rect x={-20} y={0} width={380} height={228} /></clipPath>
+      <g clip-path="url(#figDos)"><EnDo b={b} h="L" y={75} /><EnDo b={b} h="R" y={75} /></g>
+      <path d="M170 160V222" stroke={C.felt} stroke-width={2.4} stroke-linecap="round" stroke-dasharray="0.1 6" />
+    </Fig>
+  );
+}
+
+/** Llave que abraza un grupo de teclas negras, con su número. */
+const Grupo = ({ b, a, z, n, c }: { b: Board; a: number; z: number; n: number; c: string }) => {
+  const x1 = cx(b, a) - b.k * 0.3, x2 = cx(b, z) + b.k * 0.3, y = b.y - 10;
+  return <g><path d={`M${x1} ${y}v-7h${x2 - x1}v7`} fill="none" stroke={c} stroke-width={2.6} stroke-linejoin="round" stroke-linecap="round" /><text class="num" x={(x1 + x2) / 2} y={y - 14} style={{ fill: c, fontSize: '22px', fontWeight: 800 }}>{n}</text></g>;
+};
+function GruposNegras() {
+  const b: Board = { x: 2, y: 48, k: 24, h: 118, from: 48, n: 14 }, dos = C.felt, tres = C.sunD;
+  const t = Object.fromEntries([49, 51, 61, 63].map((m) => [m, dos]).concat([54, 56, 58, 66, 68, 70].map((m) => [m, tres])));
+  return (
+    <Fig h={172} label="Un teclado con las teclas negras marcadas en grupos: dos, tres, dos, tres. El dibujo se repite por todo el piano, y a la izquierda de cada grupo de dos hay siempre un Do.">
+      <Teclas b={b} negras={t} on={{ 48: 'R', 60: 'R' }} name={{ 48: 'Do', 60: 'Do' }} />
+      {[0, 12].map((o) => <g key={o}><Grupo b={b} a={49 + o} z={51 + o} n={2} c={dos} /><Grupo b={b} a={54 + o} z={58 + o} n={3} c="#9A6400" /></g>)}
+    </Fig>
+  );
+}
+function DondeEstaDo() {
+  const b: Board = { x: 4, y: 52, k: 23.7, h: 122, from: 48, n: 14 };
+  return (
+    <Fig h={218} label="Un teclado con los grupos de dos teclas negras marcados. La tecla blanca que queda justo a la izquierda de cada grupo es un Do. El del centro del piano es el Do central.">
+      <Teclas b={b} negras={{ 49: C.felt, 51: C.felt, 61: C.felt, 63: C.felt }} on={{ 48: 'R', 60: 'R' }} name={{ 48: 'Do', 60: 'Do' }} />
+      {[48, 60].map((m) => <g key={m}><text class="num" x={cx(b, m + 2)} y={26} style={{ fill: C.felt, fontSize: '24px', fontWeight: 800 }}>2</text>
+        <path d={`M${cx(b, m) + 13} 18Q${cx(b, m) - 1} 18 ${cx(b, m) - 1} 34`} fill="none" stroke={C.felt} stroke-width={3} stroke-linecap="round" /><path d={`M${cx(b, m) - 1} ${b.y - 6}l-6-9h12z`} fill={C.felt} stroke={C.felt} stroke-width={1.5} stroke-linejoin="round" /></g>)}
+      <path d={`M${cx(b, 60)} 180v12`} stroke={C.felt} stroke-width={2.4} stroke-linecap="round" /><text class="mid" x={cx(b, 60)} y={209}>Do central</text>
+    </Fig>
+  );
+}
+
+/** Flecha recta hacia abajo. */
+const Baja = ({ x, y, l = 14, c = C.felt }: { x: number; y: number; l?: number; c?: string }) => (
+  <g><path d={`M${x} ${y}v${l}`} stroke={c} stroke-width={3.4} stroke-linecap="round" /><path d={`M${x} ${y + l + 8}l-6-8h12z`} fill={c} stroke={c} stroke-width={1.5} stroke-linejoin="round" /></g>
+);
+function Acorde() {
+  const b: Board = { x: 4, y: 48, k: 33.2, h: 112, from: 47, n: 10 };
+  return (
+    <Fig h={236} label="La mano izquierda toca el acorde de Do: el meñique en Do, el corazón en Mi y el pulgar en Sol. Las tres teclas bajan a la vez, y los otros dos dedos descansan.">
+      <Teclas b={b} on={{ 48: 'L', 52: 'L', 55: 'L' }} />
+      {[48, 52, 55].map((m, i) => <g key={m}><text class="mid" x={cx(b, m)} y={14}>{['Do', 'Mi', 'Sol'][i]}</text><Baja x={cx(b, m)} y={22} l={10} /></g>)}
+      <clipPath id="figAco"><rect x={-20} y={0} width={380} height={236} /></clipPath>
+      <g clip-path="url(#figAco)"><EnDo b={b} h="L" y={82} solo={[1, 3, 5]} /></g>
+      <text x={246} y={190}>las tres</text><text x={246} y={208}>a la vez</text>
+    </Fig>
+  );
+}
+function PulgarQuieto() {
+  const A: Board = { x: 58, y: 8, k: 31, h: 84, from: 47, n: 9 }, B: Board = { ...A, y: 134 }, x = cx(A, 55);
+  const Paso = ({ a, z }: { a: number; z: number }) => <g><path d={`M${cx(A, a) - 2} ${A.y + A.h + 5}L${cx(A, z) + 5} ${B.y - 15}`} stroke={C.felt} stroke-width={3} stroke-linecap="round" /><path d="M0 0l-6-10h12z" fill={C.felt} stroke={C.felt} stroke-width={1.5} stroke-linejoin="round" transform={`translate(${cx(A, z)} ${B.y - 7}) rotate(42)`} /></g>;
+  return (
+    <Fig h={222} label="El acorde de Do, con Do, Mi y Sol, y debajo el de Sol, con Si, Re y Sol. El pulgar se queda en el Sol. Los otros dos dedos bajan una tecla: de Do a Si y de Mi a Re.">
+      <Teclas b={A} on={{ 48: 'L', 52: 'L', 55: 'L' }} name={{ 48: 'Do', 52: 'Mi', 55: 'Sol' }} /><Teclas b={B} on={{ 47: 'L', 50: 'L', 55: 'L' }} name={{ 47: 'Si', 50: 'Re', 55: 'Sol' }} />
+      <text x={0} y={46}>acorde</text><text x={0} y={64}>de Do</text><text x={0} y={172}>acorde</text><text x={0} y={190}>de Sol</text>
+      <Paso a={48} z={47} /><Paso a={52} z={50} />
+      <path d={`M${x} ${A.y + A.h + 2}V${B.y - 4}`} stroke={C.skyD} stroke-width={5} /><Dedo x={x} y={111} f={1} h="L" r={12} /><text x={x + 18} y={116}>quieto</text>
+    </Fig>
+  );
+}
+function Arpegio() {
+  const b: Board = { x: 2, y: 78, k: 37.3, h: 116, from: 48, n: 9 }, n = [48, 52, 55, 60], y = 40;
+  return (
+    <Fig h={198} label="Las notas de un acorde tocadas una detrás de otra, de la más grave a la más aguda: Do, Mi, Sol y el Do siguiente.">
+      <Teclas b={b} on={{ 48: 'L', 52: 'L', 55: 'L', 60: 'L' }} name={{ 48: 'Do', 52: 'Mi', 55: 'Sol', 60: 'Do' }} />
+      {n.map((m, i) => <g key={m}>{i > 0 && <Arco x1={cx(b, n[i - 1]) + 11} y1={y - 12} x2={cx(b, m) - 9} y2={y - 14} alto={17} />}
+        <circle cx={cx(b, m)} cy={y} r={14} fill={C.felt} /><text class="num inv" x={cx(b, m)} y={y + 6}>{i + 1}</text><path d={`M${cx(b, m)} ${y + 18}v10`} stroke={C.felt} stroke-width={3} stroke-linecap="round" /></g>)}
+    </Fig>
+  );
+}
+
 function Flecha({ x1, x2, y, c = C.felt }: { x1: number; x2: number; y: number; c?: string }) {
   const s = x2 > x1 ? 1 : -1;
   return <g><path d={`M${x1} ${y}H${x2 - s * 8}`} stroke={c} stroke-width={3} stroke-linecap="round" /><path d={`M${x2} ${y}l${-s * 10} -6v12z`} fill={c} stroke={c} stroke-width={1.5} stroke-linejoin="round" /></g>;
@@ -463,7 +751,7 @@ function SostieneCanta() {
   );
 }
 
-/* ---------- Unidad 5 ---------- */
+/* ---------- Acordes ---------- */
 
 /** Saltitos de tecla en tecla (blancas y negras) para medir la distancia entre dos notas. */
 function Saltos({ b, a, z, c }: { b: Board; a: number; z: number; c: string }) {
@@ -483,18 +771,6 @@ function MayorMenor() {
       <Teclas b={A} on={{ 60: 'R', 64: 'R', 67: 'R' }} name={{ 60: 'Do', 64: 'Mi', 67: 'Sol' }} /><Teclas b={M} on={{ 57: 'R', 60: 'R', 64: 'R' }} name={{ 57: 'La', 60: 'Do', 64: 'Mi' }} />
       <Saltos b={A} a={60} z={64} c={C.felt} /><Saltos b={A} a={64} z={67} c={C.soft} /><Saltos b={M} a={57} z={60} c={C.felt} /><Saltos b={M} a={60} z={64} c={C.soft} />
       <text class="mid" x={80} y={193}>Do mayor</text><text class="mid" x={260} y={193}>La menor</text>
-    </Fig>
-  );
-}
-
-function Pulgar() {
-  const b: Board = { x: 2, y: 78, k: 42, h: 122, from: 53, n: 8 }, y = 66;
-  return (
-    <Fig h={206} top={22} label="El camino del pulgar: del Do baja al La, del La al Fa, y del Fa sube al Sol.">
-      <Teclas b={b} on={{ 60: 'R', 57: 'R', 53: 'R', 55: 'R' }} name={{ 60: 'Do', 57: 'La m', 53: 'Fa', 55: 'Sol' }} />
-      <circle cx={cx(b, 60)} cy={y} r={5} fill={C.felt} />
-      <Arco x1={cx(b, 60) - 3} y1={y} x2={cx(b, 57) + 5} y2={y} alto={48} /><Arco x1={cx(b, 57) - 5} y1={y} x2={cx(b, 53) + 1} y2={y} alto={48} /><Arco x1={cx(b, 53) + 9} y1={y} x2={cx(b, 55)} y2={y} alto={22} />
-      <text x={cx(b, 60) + 13} y={y + 1}>empieza aquí</text>
     </Fig>
   );
 }
@@ -530,38 +806,35 @@ function Reparto({ notes, label }: { notes: [midi: number, name: string][]; labe
   );
 }
 
+/** Los acordes con número y la rueda 1, 5, 6, 4. */
 function Grados() {
-  const b: Board = { x: 2, y: 84, k: 42, h: 116, from: 48, n: 8 }, y = 74;
+  const b: Board = { x: 2, y: 40, k: 42, h: 112, from: 48, n: 8 }, rueda = [[1, 'Do'], [5, 'Sol'], [6, 'La'], [4, 'Fa']] as const, X = (i: number) => 40 + i * 86;
+  const Num = ({ x, y, n }: { x: number; y: number; n: number }) => <g><circle cx={x} cy={y} r={14} fill={C.felt} /><text class="num inv" x={x} y={y + 6}>{n}</text></g>;
   return (
-    <Fig h={224} label="La escala de Do numerada. El I es Do y suena a reposo; el IV es Fa y se aleja; el V es Sol y pide volver al I.">
-      <Teclas b={b} on={{ 48: 'L', 53: 'L', 55: 'L' }} name={{ 48: 'I', 50: 'II', 52: 'III', 53: 'IV', 55: 'V', 57: 'VI', 59: 'VII', 60: 'I' }} />
-      <Arco x1={cx(b, 55)} y1={y} x2={cx(b, 48) - 3} y2={y} alto={64} /><Arco x1={cx(b, 48) + 11} y1={y} x2={cx(b, 53) - 3} y2={y} alto={24} c={C.soft} />
-      <text class="mid" x={106} y={15}>pide volver</text><text class="soft mid" x={90} y={73}>se aleja</text>
-      <text x={8} y={219}>Do, reposo</text><text class="mid" x={cx(b, 53)} y={219}>Fa</text><text class="mid" x={cx(b, 55)} y={219}>Sol</text>
+    <Fig h={222} label="La escala de Do numerada: Do es el 1, Fa el 4, Sol el 5 y La el 6. Debajo, el orden de los cuatro acordes: 1, 5, 6 y 4, es decir, Do, Sol, La y Fa.">
+      <Teclas b={b} on={{ 48: 'L', 53: 'L', 55: 'L', 57: 'L' }} name={{ 48: 'Do', 53: 'Fa', 55: 'Sol', 57: 'La' }} />
+      {[48, 50, 52, 53, 55, 57, 59].map((m, i) => (i === 0 || (i > 2 && i < 6) ? <Num key={m} x={cx(b, m)} y={16} n={i + 1} /> : <text key={m} class="num y" x={cx(b, m)} y={22}>{i + 1}</text>))}
+      {rueda.map(([n, t], i) => <g key={n}><Num x={X(i)} y={182} n={n} /><text class="mid" x={X(i)} y={216}>{t}</text>{i > 0 && <Flecha x1={X(i - 1) + 25} x2={X(i) - 23} y={182} />}</g>)}
     </Fig>
   );
 }
 
-/* ---------- Unidad 6 ---------- */
+/* ---------- El camino por el teclado ---------- */
 
 function Paso({ h }: { h: Side }) {
   const b: Board = { x: 2, y: 36, k: 42, h: 116, from: h === 'R' ? 60 : 48, n: 8 }, R = h === 'R';
   const dedos = R ? [1, 2, 3, 1, 2, 3, 4, 5] : [5, 4, 3, 2, 1, 3, 2, 1], clave = R ? 3 : 5, ty = 16;
-  const tf = R ? `translate(${b.x} ${ty})` : `translate(${b.x + 336} ${ty}) scale(-1 1)`, sx = R ? -2.8 : 2.8;
+  const tf = R ? `translate(${b.x} ${ty})` : `translate(${b.x + 336} ${ty}) scale(-1 1)`;
   return (
     <Fig h={236} label={R ? 'La escala de Do con la derecha: 1, 2, 3 y, después del Mi, el pulgar pasa por debajo de la mano hasta el Fa. Siguen 2, 3, 4 y 5.'
       : 'La escala de Do con la izquierda: 5, 4, 3, 2, 1 hasta el Sol. Después el dedo 3 cruza por encima del pulgar hasta el La, y siguen 2 y 1.'}>
       <Teclas b={b} />
       <clipPath id="figPaso"><rect x={-20} y={0} width={380} height={236} /></clipPath>
       <g clip-path="url(#figPaso)">
-        <path d={P.cross} fill={C.ink} opacity={0.18} transform={`translate(5 6) ${tf}`} />
-        <g transform={tf}>
-          <Flat d={P.under} c={C.shade} s="#D08A7D" dx={sx} dy={-2} />
-          <Unas tips={[[147, 131, 11.8, 131, 162]]} />
-          <Flat d={P.cross} c={C.blush} s={C.shade} dx={sx} dy={-2} />
-          <Unas tips={CROSS} />
-          {R ? <path d="M64 232C86 204 104 180 122 160" fill="none" stroke={C.felt} stroke-width={3} stroke-linecap="round" stroke-dasharray="0.1 7" /> : null}
-        </g>
+        <linearGradient id="figPasoG" x1="0" y1="0" x2="0" y2="1"><stop offset="0.48" stop-color="#fff" /><stop offset="0.7" stop-color="#000" /></linearGradient>
+        <mask id="figPasoM"><rect x={-20} y={40} width={340} height={220} fill="url(#figPasoG)" /></mask>
+        {/* El pulgar se ve a través de la mano que lo tapa. */}
+        <g transform={tf}><Foto de="paso" /><g mask="url(#figPasoM)"><Foto de="pasoPulgar" opacity={0.8} /></g></g>
       </g>
       {dedos.map((f, i) => (
         <g key={i}><Dedo x={b.x + (i + 0.5) * b.k} y={17} f={f} h={h} r={13} />{i === clave && <circle cx={b.x + (i + 0.5) * b.k} cy={17} r={14.6} fill="none" stroke={C.felt} stroke-width={3} />}</g>
@@ -603,6 +876,58 @@ function NegraPuntillo() {
   );
 }
 
+/* ---------- Expresión y estudio ---------- */
+
+/** Ondas de sonido que salen de la tecla. */
+const Ondas = ({ x, y, n, w }: { x: number; y: number; n: number; w: number }) => <g>{Array.from({ length: n }, (_, i) => { const r = 11 + i * 9; return <path key={i} d={`M${x + r * 0.6} ${y - r * 0.8}A${r} ${r} 0 0 1 ${x + r * 0.6} ${y + r * 0.8}`} fill="none" stroke={C.sun} stroke-width={w} stroke-linecap="round" />; })}</g>;
+function FuerteSuave() {
+  const v = 'translate(30 24) scale(0.56)', id = 'figFs';
+  const caso = (g: number, l: number, w: number) => (
+    <g transform={v}><Canto x={92} w={300} /><g opacity={0.32} transform={`rotate(${g} -60 78)`}><Perfil de="curva" /></g><Perfil de="curva" />
+      <path d={`M186 ${88 - l}V84`} stroke={C.felt} stroke-width={w} stroke-linecap="round" /><path d={`M186 ${88 + w * 1.6}l${-w * 1.9} ${-w * 2}h${w * 3.8}z`} fill={C.felt} stroke={C.felt} stroke-width={2} stroke-linejoin="round" /></g>
+  );
+  return (
+    <Fig h={174} label="Dos manos de perfil. Para tocar suave, el dedo cae desde cerca y el sonido es pequeño. Para tocar fuerte, cae desde más arriba con el peso del brazo y el sonido es grande.">
+      <clipPath id={id}><rect width={PW} height={142} rx={14} /></clipPath>
+      <g clip-path={`url(#${id})`}><rect width={PW} height={142} fill={C.tint} />{caso(-6, 20, 4)}<Ondas x={100} y={121} n={1} w={3} /></g>
+      <g transform={`translate(${340 - PW} 0)`}><g clip-path={`url(#${id})`}><rect width={PW} height={142} fill={C.tint} />{caso(-20, 62, 8.5)}<Ondas x={100} y={121} n={3} w={4.4} /></g></g>
+      <text class="mid" x={PW / 2} y={165}>suave</text><text class="mid" x={340 - PW / 2} y={165} style={{ fontWeight: 800 }}>fuerte</text>
+    </Fig>
+  );
+}
+
+/** Un dedo visto de frente, con la punta en (x, y). */
+const DedoFrente = ({ x, y, f, l = 60 }: { x: number; y: number; f: number; l?: number }) => (
+  <g transform={`translate(${x} ${y})`}><Flat d={`M-12 ${-l}V-12a12 12 0 0 0 24 0V${-l}z`} c={C.blush} s={C.shade} dx={-2.4} dy={0} /><rect x={-7} y={-18} width={14} height={14} rx={6} fill={C.nail} /><Dedo x={0} y={-36} f={f} h="R" r={10.5} /></g>
+);
+/** Tecla vista de frente, a la altura de reposo o bajada. */
+const Frente = ({ x, y, w, baja }: { x: number; y: number; w: number; baja?: boolean }) => (
+  <g><rect x={x + 1} y={y + (baja ? 9 : 0)} width={w - 2} height={34} rx={3} fill={baja ? C.sunD : C.lip} /><rect x={x + 1} y={y + (baja ? 9 : 0)} width={w - 2} height={7} rx={2.5} fill={baja ? C.sun : C.ivory} /></g>
+);
+function Toque({ ligado }: { ligado: boolean }) {
+  const x0 = 10, B = 80, ny = (i: number) => 56 - i * 5, ky = 188, kx = 14, kw = 38;
+  return (
+    <Fig h={226} label={ligado ? 'Cuatro notas unidas por una línea curva. Cada una dura hasta que empieza la siguiente: un dedo no se levanta hasta que el otro ha bajado.'
+      : 'Cuatro notas con un punto encima o debajo. Cada una es corta y deja un hueco antes de la siguiente: el dedo toca la tecla y la suelta enseguida.'}>
+      {[0, 1, 2, 3].map((i) => (
+        <g key={i}><Solfa g={N.negra} x={x0 + i * B + 9} y={ny(i)} size={46} />
+          {!ligado && <Punto x={x0 + i * B + 16} y={ny(i) + 14} r={3.4} />}
+          <Bar x={x0 + i * B} y={88} w={ligado ? B + 2.4 : B * 0.36} h={22} c={i % 2 ? '#FFDB82' : C.sun} /></g>
+      ))}
+      {ligado && <path d={`M${x0 + 16} ${ny(0) + 13}C${x0 + 80} ${ny(0) + 32} ${x0 + 190} ${ny(3) + 34} ${x0 + 3 * B + 17} ${ny(3) + 13}C${x0 + 190} ${ny(3) + 28} ${x0 + 80} ${ny(0) + 25} ${x0 + 16} ${ny(0) + 13}z`} fill={C.felt} stroke={C.felt} stroke-width={1.4} stroke-linejoin="round" />}
+      <clipPath id="figToq"><rect x={0} y={121} width={340} height={105} /></clipPath>
+      <g clip-path="url(#figToq)">
+        {[0, 1, 2].map((i) => <Frente key={i} x={kx + i * kw} y={ky} w={kw} baja={i === 1} />)}
+        {ligado ? <><DedoFrente x={kx + kw * 0.5} y={ky - 11} f={2} /><DedoFrente x={kx + kw * 1.5} y={ky + 9} f={3} l={80} /></>
+          : <><g opacity={0.35}><DedoFrente x={kx + kw * 1.5} y={ky + 9} f={2} l={80} /></g><DedoFrente x={kx + kw * 1.5} y={ky - 17} f={2} /></>}
+      </g>
+      {ligado ? <><path d="M144 184v-22m-5 6l5-6 5 6" fill="none" stroke={C.soft} stroke-width={3} stroke-linecap="round" stroke-linejoin="round" /><path d="M144 198v20m-5-6l5 6 5-6" fill="none" stroke={C.felt} stroke-width={3} stroke-linecap="round" stroke-linejoin="round" />
+        <text class="soft" x={160} y={179}>uno se levanta</text><text x={160} y={214}>cuando el otro baja</text></>
+        : <><path d="M144 160v24q0 9 8 9t8-9v-24m-5 6l5-6 5 6" fill="none" stroke={C.felt} stroke-width={3.4} stroke-linecap="round" stroke-linejoin="round" /><text x={180} y={174}>toca y suelta,</text><text x={180} y={193}>como un rebote</text></>}
+    </Fig>
+  );
+}
+
 function Pedal() {
   const x0 = 62, W = 92, ch = ['Do', 'Fa', 'Sol'];
   return (
@@ -633,8 +958,8 @@ function Metodo() {
     <Fig h={212} label="Primero la mano derecha sola, tres veces bien. Después la izquierda sola, tres veces bien. Al final, las dos juntas.">
       <clipPath id="figMet"><rect x={-20} y={0} width={380} height={150} /></clipPath>
       <g clip-path="url(#figMet)">
-        <Mano d={P.open} tips={OPEN} h="R" x={12} y={2} s={0.56} puno={[88, 214, 33]} /><Mano d={P.open} tips={OPEN} h="L" x={208} y={2} s={0.56} puno={[88, 214, 33]} />
-        <Mano d={P.open} tips={OPEN} h="L" x={278} y={48} s={0.37} puno={[88, 214, 33]} /><Mano d={P.open} tips={OPEN} h="R" x={285} y={48} s={0.37} puno={[88, 214, 33]} />
+        <Mano de="abierta" h="R" x={12} y={2} s={0.56} puno={[88, 214, 33]} /><Mano de="abierta" h="L" x={208} y={2} s={0.56} puno={[88, 214, 33]} />
+        <Mano de="abierta" h="L" x={277} y={56} s={0.33} puno={[88, 214, 33]} /><Mano de="abierta" h="R" x={284} y={56} s={0.33} puno={[88, 214, 33]} />
       </g>
       <text class="mid" x={54} y={174}>derecha</text><text class="mid" x={168} y={174}>izquierda</text><text class="mid" x={282} y={174}>juntas</text>
       <Tres x={54} h="R" /><Tres x={168} h="L" />
@@ -674,38 +999,54 @@ function Bucle() {
 
 /* ---------- Índice ---------- */
 
-const FIGS: Record<string, () => JSX.Element> = {
-  'u1-l1/0': Postura,
-  'u1-l3/0': Dedos,
-  'u2-l1/0': Pulso,
-  'u2-l1/3': Negra,
-  'u2-l2/0': () => <Valores rows={[[2, 2], [1, 1, 1, 1]]} label="Una blanca dura dos pulsos, lo mismo que dos negras." />,
-  'u2-l2/2': () => <Valores rows={[[4], [2, 2], [1, 1, 1, 1]]} label="Una redonda dura cuatro pulsos, lo mismo que dos blancas o cuatro negras." />,
-  'u2-l3/0': () => <Compas beats={4} bars={2} />,
-  'u2-l3/3': Silencios,
-  'u2-l4/0': () => <Compas beats={3} bars={3} />,
-  'u2-l4/3': BlancaPuntillo,
-  'u2-l5/0': Corcheas,
-  'u2-l5/4': Perdido,
-  'u4-l1/0': ManoIzquierda,
-  'u4-l4/0': Espejo,
-  'u4-l4/4': SostieneCanta,
-  'u5-l3/0': MayorMenor,
-  'u5-l3/2': Pulgar,
-  'u5-l4/0': Inversion,
-  'u5-l5/0': () => <Reparto notes={[[48, 'Do'], [55, 'Sol'], [52, 'Mi'], [55, 'Sol']]} label="El acorde de Do repartido en cuatro pulsos: Do, Sol, Mi, Sol." />,
-  'u5-l5/4': Grados,
-  'u6-l1/0': () => <Paso h="R" />,
-  'u6-l1/4': () => <Paso h="L" />,
-  'u6-l2/4': Armadura,
-  'u6-l3/0': NegraPuntillo,
-  'u6-l4/0': () => <Reparto notes={[[48, 'Do'], [55, 'Sol'], [60, 'Do']]} label="Un arpegio con la izquierda: Do, Sol y el Do siguiente, uno tras otro." />,
-  'u6-l4/3': Pedal,
-  'u6-l5/0': Metodo,
-  'u6-l5/3': Bucle,
-};
+export const FIGURES: Record<FigureId, () => JSX.Element> = {
+  postura: Postura,
+  distancia: Distancia,
+  movil: DondeMovil,
+  manoCurva: ManoCurva,
+  muneca: Muneca,
+  yemas: Yemas,
+  pulgarLado: PulgarLado,
+  peso: Peso,
+  dedosDerecha: () => <DedosDe h="R" />,
+  dedosIzquierda: () => <DedosDe h="L" />,
+  espejo: Dedos,
+  derechaEnDo: DerechaEnDo,
+  izquierdaEnDo: IzquierdaEnDo,
+  dosManosEnDo: DosManosEnDo,
+  gruposNegras: GruposNegras,
+  dondeEstaDo: DondeEstaDo,
 
-/** Lámina de un paso `learn` (índice desde 0 en `lesson.steps`), o null si no la necesita. */
-export function figureFor(lessonId: string, stepIndex: number): (() => JSX.Element) | null {
-  return FIGS[`${lessonId}/${stepIndex}`] ?? null;
-}
+  pulso: Pulso,
+  negra: Negra,
+  blanca: () => <Valores rows={[[2, 2], [1, 1, 1, 1]]} label="Una blanca dura dos pulsos, lo mismo que dos negras." />,
+  redonda: () => <Valores rows={[[4], [2, 2], [1, 1, 1, 1]]} label="Una redonda dura cuatro pulsos, lo mismo que dos blancas o cuatro negras." />,
+  silencios: Silencios,
+  compas4: () => <Compas beats={4} bars={2} />,
+  compas3: () => <Compas beats={3} bars={3} />,
+  blancaPuntillo: BlancaPuntillo,
+  corcheas: Corcheas,
+  negraPuntillo: NegraPuntillo,
+  anacrusa: Anacrusa,
+  perdido: Perdido,
+
+  turnos: Turnos,
+  sostieneCanta: SostieneCanta,
+  acorde: Acorde,
+  mayorMenor: MayorMenor,
+  pulgarQuieto: PulgarQuieto,
+  inversion: Inversion,
+  reparto: () => <Reparto notes={[[48, 'Do'], [55, 'Sol'], [52, 'Mi'], [55, 'Sol']]} label="El acorde de Do repartido en cuatro pulsos: Do, Sol, Mi, Sol." />,
+  arpegio: Arpegio,
+  grados: Grados,
+  pasoDerecha: () => <Paso h="R" />,
+  pasoIzquierda: () => <Paso h="L" />,
+  armadura: Armadura,
+
+  fuerteSuave: FuerteSuave,
+  ligado: () => <Toque ligado />,
+  picado: () => <Toque ligado={false} />,
+  pedal: Pedal,
+  metodo: Metodo,
+  bucle: Bucle,
+};

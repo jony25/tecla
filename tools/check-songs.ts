@@ -3,9 +3,15 @@
  *   node tools/check-songs.ts                  tabla y errores
  *   node tools/check-songs.ts --canto          además, cada melodía en solfeo compás a compás
  *   node tools/check-songs.ts --canto para-elisa minueto-en-sol
+ *   node tools/check-songs.ts --file src/content/songs/pop.ts [--canto]   solo las de un archivo
  */
-import { songs } from '../src/content/songs/index.ts';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import type { Hand, Note, Song } from '../src/content/types.ts';
+
+const fileAt = process.argv.indexOf('--file');
+const songs: Song[] = fileAt < 0 ? (await import('../src/content/songs/index.ts')).songs
+  : Object.values(await import(pathToFileURL(resolve(process.argv[fileAt + 1])).href)).filter(Array.isArray).flat() as Song[];
 
 const EPS = 0.02;
 const LOW = 33, HIGH = 96; // La1 a Do7
@@ -89,6 +95,14 @@ function check(s: Song) {
       if (r.p < l.p && r.t < l.t + l.d - EPS && l.t < r.t + r.d - EPS) crossed.add(place(s, Math.max(l.t, r.t)).bar);
   if (crossed.size) warn.push(`manos entrelazadas en c. ${[...crossed].sort((a, b) => a - b).join(', ')}`);
 
+  // Choques: semitono o séptima mayor entre las manos que dura medio pulso o más (a veces es intención, casi siempre un despiste)
+  const clash: string[] = [];
+  for (const l of s.notes.filter((n) => n.h === 'L')) for (const r of s.notes.filter((n) => n.h === 'R')) {
+    const from = Math.max(l.t, r.t), dur = Math.min(l.t + l.d, r.t + r.d) - from, gap = (((r.p - l.p) % 12) + 12) % 12;
+    if (dur >= 0.5 - EPS && (gap === 1 || gap === 11)) clash.push(`${name(l.p, s.fifths)}/${name(r.p, s.fifths)} ${at(s, from)}`);
+  }
+  if (clash.length) warn.push(`choques entre manos: ${clash.slice(0, 12).join('; ')}${clash.length > 12 ? ` y ${clash.length - 12} más` : ''}`);
+
   const hits = onsets(s.notes).map((g) => (g[0].t * 60) / s.bpm);
   const avg = hits.length / secs;
   const peak = Math.max(...hits.map((x) => hits.filter((y) => y >= x - 1e-6 && y < x + 1 - 1e-6).length));
@@ -128,7 +142,7 @@ function sing(s: Song): string {
     .map(([b, { r, l }]) => `  ${String(b).padStart(2)}  ${r.join(' ') || '·'}\n        izq: ${l.join(' ') || '·'}`).join('\n');
 }
 
-const args = process.argv.slice(2), canto = args.includes('--canto'), only = args.filter((a) => !a.startsWith('--'));
+const args = process.argv.slice(2), canto = args.includes('--canto'), only = args.filter((a, i) => !a.startsWith('--') && args[i - 1] !== '--file');
 let bad = 0;
 const ids = new Set<string>();
 const rows = songs.map((s) => {

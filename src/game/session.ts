@@ -30,6 +30,8 @@ export interface Options {
   window: number;
   /** Tiempo extra antes de dar una nota por perdida (la detección llega tarde), s */
   grace: number;
+  /** Con tempo: tras varias notas perdidas seguidas, el reloj se para hasta que tocas la siguiente */
+  patient?: boolean;
   /** Escucha por micrófono: una nota tapada por los armónicos de otra más grave que sí se oyó se da por buena */
   ear?: boolean;
 }
@@ -69,6 +71,9 @@ export class Session {
   g = 0;
   /** true cuando el modo espera está parado a falta de una nota */
   waiting = false;
+  /** Con tempo: el reloj está parado esperando a que te reenganches */
+  held = false;
+  private lost = 0;
   /** Hasta aquí ya se había tocado antes de la pausa: repasarlo no puntúa */
   private free = -Infinity;
   private anchor = 0;
@@ -188,6 +193,7 @@ export class Session {
   }
 
   private tickClock(now: number, out: Sound[]) {
+    if (this.held) { this.anchor = now; this.anchorPos = this.pos; return; }
     this.pos = this.posAt(now);
     const ahead = this.posAt(now + 0.12);
     for (const n of this.notes) {
@@ -199,8 +205,13 @@ export class Session {
       if (!n.you && n.state === 'pending' && n.t <= this.pos) { n.state = 'hit'; n.at = now; }
       if (n.you && n.state === 'pending' && now > this.timeAt(n.t) + this.opt.window + this.opt.grace) {
         if (this.masked(n)) { n.state = 'hit'; n.at = now; n.delta = 0; }
-        else { n.state = 'miss'; this.combo = 0; }
+        else { n.state = 'miss'; this.combo = 0; this.lost++; }
       }
+    }
+    if (this.opt.patient && this.lost >= 4) {
+      const next = this.notes.find((n) => n.you && n.state === 'pending' && n.t > this.pos - EPS);
+      // Se para justo cuando la siguiente nota llega al teclado.
+      if (next && this.pos >= next.t - 0.05) { this.pos = next.t; this.held = true; this.anchor = now; this.anchorPos = this.pos; return; }
     }
     if (this.opt.mode === 'tempo') {
       while (this.nextClick <= ahead && this.nextClick < this.to - EPS) {
@@ -219,6 +230,9 @@ export class Session {
     if (this.opt.mode === 'wait') {
       const g = this.groups[this.g];
       if (g) for (const n of g.notes) if (n.state === 'pending') set.add(n.p);
+    } else if (this.held) {
+      const t = this.notes.find((n) => n.you && n.state === 'pending' && n.t > this.pos - EPS)?.t;
+      for (const n of this.notes) if (n.you && n.state === 'pending' && n.t === t) set.add(n.p);
     } else if (this.opt.mode === 'tempo') {
       const reach = (this.opt.window + 0.08) * this.rate;
       const back = (this.opt.window + this.opt.grace) * this.rate;
@@ -278,6 +292,15 @@ export class Session {
   }
 
   private inputTempo(midi: number, time: number): Verdict {
+    if (this.held) {
+      const wait = this.notes.filter((n) => n.you && n.state === 'pending' && Math.abs(n.t - this.pos) < EPS), n = wait.find((x) => x.p === midi);
+      if (!n) return { kind: 'ignored' };
+      n.state = 'hit'; n.at = this.last; n.delta = 0;
+      // Con la primera nota acertada, la música sigue desde ahí.
+      this.held = false; this.lost = 0; this.anchor = this.last; this.anchorPos = this.pos;
+      this.nextClick = this.beatFrom(this.pos + EPS);
+      return { kind: 'hit', note: n, delta: 0 };
+    }
     let best: SNote | null = null, bd = Infinity;
     for (const n of this.notes) {
       if (!n.you || n.p !== midi || n.state !== 'pending') continue;
@@ -285,6 +308,7 @@ export class Session {
       if (Math.abs(d) < Math.abs(bd)) { bd = d; best = n; }
     }
     if (!best || Math.abs(bd) > this.opt.window) return { kind: 'wrong', midi };
+    this.lost = 0;
     for (const n of this.notes) if (n.you && n.p === midi && n.state === 'pending' && Math.abs(n.t - best.t) < EPS) { n.state = 'hit'; n.at = this.last; n.delta = bd; }
     return { kind: 'hit', note: best, delta: bd };
   }

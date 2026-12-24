@@ -49,7 +49,7 @@ export interface PieceSource {
   left?: string;
 }
 
-export type SongGenre = 'Clásica' | 'Popular' | 'Infantil' | 'Navidad';
+export type SongGenre = 'Pop' | 'Juegos' | 'Cine' | 'Popular' | 'Infantil' | 'Clásica' | 'Navidad' | 'Mías';
 
 export interface Song extends Piece {
   genre: SongGenre;
@@ -57,15 +57,44 @@ export interface Song extends Piece {
   blurb: string;
 }
 
+/** Láminas disponibles para los pasos `learn` (se dibujan en ui/Figures.tsx). */
+export type FigureId =
+  // El cuerpo y las manos
+  | 'postura' | 'distancia' | 'movil' | 'manoCurva' | 'muneca' | 'yemas' | 'pulgarLado' | 'peso' | 'dedosDerecha' | 'dedosIzquierda' | 'espejo'
+  | 'derechaEnDo' | 'izquierdaEnDo' | 'dosManosEnDo' | 'gruposNegras' | 'dondeEstaDo'
+  // El ritmo
+  | 'pulso' | 'negra' | 'blanca' | 'redonda' | 'silencios' | 'compas4' | 'compas3' | 'blancaPuntillo' | 'corcheas' | 'negraPuntillo' | 'anacrusa' | 'perdido'
+  // Las dos manos, los acordes y el camino por el teclado
+  | 'turnos' | 'sostieneCanta' | 'acorde' | 'mayorMenor' | 'pulgarQuieto' | 'inversion' | 'reparto' | 'arpegio' | 'grados' | 'pasoDerecha' | 'pasoIzquierda' | 'armadura'
+  // Expresión y estudio
+  | 'fuerteSuave' | 'ligado' | 'picado' | 'pedal' | 'metodo' | 'bucle';
+
+interface StepBase {
+  title: string;
+  body: string;
+  hand?: Hand;
+  /** Las teclas negras se nombran con bemol */
+  flats?: boolean;
+  /** Lo que dice el profesor al conseguirlo, antes de pasar solo al paso siguiente */
+  ok?: string;
+}
+
+/** Ningún paso pide tocar la pantalla: se avanza siempre tocando el piano. */
 export type LessonStep =
-  /** Explicación corta. `keys` ilumina teclas en el teclado; `staff` dibuja notas en pentagrama. */
-  | { type: 'learn'; title: string; body: string; keys?: number[]; staff?: number[]; hand?: Hand; fingers?: Record<number, number> }
-  /** Tocar cada nota pedida, una tras otra, sin tiempo. `show` decide la pista. */
-  | { type: 'find'; title: string; body: string; notes: number[]; show: 'keys' | 'name' | 'staff'; hand?: Hand }
+  /**
+   * Explicación corta. `keys` ilumina teclas; con `fingers` y `hand` se dibuja la mano puesta sobre ellas; `staff` dibuja notas.
+   * Se pasa tocando las notas de `play` en orden o, si está vacío, cualquier tecla. Sin `play`: las teclas de `keys` si son tres o menos.
+   */
+  | StepBase & { type: 'learn'; keys?: number[]; staff?: number[]; fingers?: Record<number, number>; play?: number[]; fig?: FigureId }
+  /**
+   * Tocar cada nota pedida, una tras otra, sin tiempo. `show` decide la pista. Con `fingers`, la mano se dibuja sobre las teclas.
+   * `listen`: la app toca antes la frase y tú la repites. `by: 'finger'` pide dedos en lugar de nombres de notas.
+   */
+  | StepBase & { type: 'find'; notes: number[]; show: 'keys' | 'name' | 'staff'; fingers?: Record<number, number>; listen?: boolean; by?: 'finger' }
   /** Tocar varias notas a la vez. */
-  | { type: 'chord'; title: string; body: string; chords: { name: string; notes: number[] }[]; hand?: Hand }
+  | StepBase & { type: 'chord'; chords: { name: string; notes: number[]; fingers?: Record<number, number> }[] }
   /** Ejercicio con notas que caen. mode 'wait' espera a la nota; 'tempo' lleva el pulso. */
-  | { type: 'play'; title: string; body: string; piece: Piece; mode: 'wait' | 'tempo'; hand?: Hand };
+  | StepBase & { type: 'play'; piece: Piece; mode: 'wait' | 'tempo'; by?: 'finger'; /** Mano que tocas tú; la otra la pone la app */ you?: Hand };
 
 export interface Lesson {
   id: string;

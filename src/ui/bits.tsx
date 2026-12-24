@@ -1,5 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
+import { onPlayed } from '../audio/input.ts';
 import { Icon, type IconName } from './icons.tsx';
 
 export function Seg<T extends string>({ value, options, onChange, label }: { value: T; options: [T, string][]; onChange: (v: T) => void; label: string }) {
@@ -50,3 +51,20 @@ export function Sheet({ title, onClose, children, dark }: { title: string; onClo
 export const IconBtn = ({ n, label, onClick, cls = '' }: { n: IconName; label: string; onClick: () => void; cls?: string }) => (
   <button type="button" class={`ib ${cls}`} aria-label={label} title={label} onClick={onClick}><Icon n={n} /></button>
 );
+
+/** La indicación que mueve la clase: una teclita que baja y qué hay que tocar. */
+export function Cue({ children }: { children: ComponentChildren }) {
+  return <p class="cue" role="status"><i aria-hidden="true" /><span>{children}</span></p>;
+}
+
+/** Cualquier tecla del piano vale como «sigue». Un margen evita que cuente la nota con la que acabaste. */
+export function useAnyKey(f: () => void, after = 700, on = true) {
+  const g = useRef(f);
+  g.current = f;
+  useEffect(() => {
+    if (!on) return;
+    const t = performance.now();
+    let gone = false;
+    return onPlayed((p) => { if (!gone && performance.now() - t > after && p.confidence >= 0.6) { gone = true; g.current(); } });
+  }, [on]);
+}

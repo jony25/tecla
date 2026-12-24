@@ -55,3 +55,14 @@ console.log('sesión: todo correcto');
   const y = new Session(o, { ...base, mode: 'wait' }); y.start(0); run(y, [[1, 55]], 8); assert.equal(y.g, 0);
   console.log('octavas: correcto');
 }
+
+// Paciencia: sin tocar nada, la música se para en la quinta nota y sigue al acertarla
+{
+  const o = compile({ id: 'p', title: '', composer: '', level: 1, bpm: 60, meter: [4, 4], key: '', fifths: 0, right: 'C4:1 D4 E4 F4 | G4 F4 E4 D4 | C4:4' });
+  const x = new Session(o, { ...base, mode: 'tempo', patient: true }); x.start(0); run(x, [], 20);
+  assert.equal(x.held, true); assert.equal(x.done, false); assert.equal(x.expected().length, 1);
+  const p = x.expected()[0], at = x.pos; x.input(p, 20.05); assert.equal(x.held, false);
+  for (let t = 20.05; t < 21; t += 0.016) x.tick(t);
+  assert.ok(x.pos > at + 0.7 && x.pos < at + 1.1, String(x.pos - at));
+  console.log('paciencia: correcto');
+}

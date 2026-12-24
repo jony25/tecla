@@ -142,4 +142,4 @@ addEventListener('keyup', (e) => { const m = PC[e.code]; if (m) release(m); });
 addEventListener('blur', () => [...down.keys()].forEach(release));
 
 // Solo en desarrollo: deja que las pruebas toquen sin ratón.
-if (import.meta.env.DEV) Object.assign(window, { __tecla: { press, release } });
+if (import.meta.env.DEV) Object.assign(window, { __tecla: { press, release, expected: () => expected } });

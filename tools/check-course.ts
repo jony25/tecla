@@ -2,13 +2,32 @@
  * Valida el curso e imprime su esquema.
  *   node tools/check-course.ts          errores, avisos y esquema
  *   node tools/check-course.ts --text   además, todos los textos con sus teclas en solfeo
+ *   node tools/check-course.ts c01 c02  solo esas unidades
  */
-import type { Hand, LessonStep, Note, Piece } from '../src/content/types.ts';
-import { course } from '../src/content/course/index.ts';
+import { existsSync } from 'node:fs';
+import { midi } from '../src/content/dsl.ts';
+import type { Hand, LessonStep, Note, Piece, Unit } from '../src/content/types.ts';
+
+const ALL = Array.from({ length: 14 }, (_, i) => `c${String(i + 1).padStart(2, '0')}`);
+const only = process.argv.slice(2).filter((a) => /^c\d\d$/.test(a));
+const course: Unit[] = [];
+for (const id of only.length ? only : ALL) {
+  if (!existsSync(new URL(`../src/content/course/${id}.ts`, import.meta.url))) { console.error(`Falta ${id}.ts`); process.exitCode = 1; continue; }
+  course.push((await import(`../src/content/course/${id}.ts`)).unit);
+}
+
+/** Notas que el alumno ya conoce al empezar cada unidad. Una pieza solo usa estas y las presentadas en la propia unidad. */
+const BLACKS = 'C#4 D#4 F#4 G#4 A#4', FIVE_R = 'C4 D4 E4 F4 G4', FIVE_L = 'C3 D3 E3 F3 G3';
+const START: Record<string, string> = {
+  c01: '', c02: BLACKS, c03: `${BLACKS} C4 D4 E4`, c04: `${BLACKS} ${FIVE_R}`, c05: `${BLACKS} ${FIVE_R}`, c06: `${BLACKS} ${FIVE_R} ${FIVE_L}`,
+  c07: `${BLACKS} ${FIVE_R} ${FIVE_L}`, c08: `${BLACKS} ${FIVE_R} ${FIVE_L}`, c09: `${BLACKS} ${FIVE_R} ${FIVE_L}`,
+  c10: `${BLACKS} ${FIVE_R} ${FIVE_L} A2 B2 A3`, c11: `${BLACKS} ${FIVE_R} ${FIVE_L} A2 B2 A3`,
+  c12: `${BLACKS} ${FIVE_R} ${FIVE_L} A2 B2 A3 B3 A4 B4 C5`,
+};
 
 const LOW = 45; // La2
 const HIGH = 84; // Do6
-const LIMITS = { unitTitle: 30, summary: 100, lessonTitle: 40, goal: 90, title: 40, body: 220, pieceTitle: 45 };
+const LIMITS = { unitTitle: 30, summary: 100, lessonTitle: 34, goal: 80, title: 32, learn: 150, body: 110, ok: 60, pieceTitle: 45 };
 const DURATIONS = [0.5, 1, 1.5, 2, 2.5, 3, 4];
 const NAMES = ['Do', 'Do#', 'Re', 'Re#', 'Mi', 'Fa', 'Fa#', 'Sol', 'Sol#', 'La', 'La#', 'Si'];
 
@@ -54,13 +73,13 @@ function chordFingers(where: string, notes: Note[], hand: Hand) {
     if (hand === 'R' ? f[i] <= f[i - 1] : f[i] >= f[i - 1]) err(where, `digitación imposible en acorde ${names(notes.map((n) => n.p))}: ${f.join('-')}`);
 }
 
-function checkPiece(where: string, piece: Piece, hand: Hand | undefined) {
+function checkPiece(where: string, piece: Piece, hand: Hand | undefined, maxBars: number) {
   const { notes, meter, pickup, length } = piece;
   const bar = (meter[0] * 4) / meter[1];
   const bars = (length - pickup) / bar;
   if (!near(bars, Math.round(bars))) err(where, `el último compás está incompleto (${bars} compases)`);
-  if (bars < 4 || bars > 16) err(where, `${bars} compases (se esperan de 4 a 16)`);
-  if (piece.bpm < 50 || piece.bpm > 100) err(where, `tempo ${piece.bpm} fuera de lo previsto`);
+  if (bars < 2 || bars > maxBars) err(where, `${bars} compases (se esperan de 2 a ${maxBars})`);
+  if (piece.bpm < 46 || piece.bpm > 100) err(where, `tempo ${piece.bpm} fuera de lo previsto`);
   range(where, notes.map((n) => n.p));
 
   for (const n of notes) {
@@ -103,12 +122,18 @@ function checkPiece(where: string, piece: Piece, hand: Hand | undefined) {
   }
 }
 
-function checkStep(where: string, step: LessonStep) {
+function checkStep(where: string, step: LessonStep, maxBars: number) {
   text(`${where} título`, step.title, LIMITS.title);
-  text(`${where} texto`, step.body, LIMITS.body, true);
+  text(`${where} texto`, step.body, step.type === 'learn' ? LIMITS.learn : LIMITS.body, true);
+  if ((step.body.match(/[.?]( |$)/g) ?? []).length > 3) err(where, `más de tres frases: "${step.body}"`);
+  if (step.ok) text(`${where} ok`, step.ok, LIMITS.ok, true);
+  else if (step.type !== 'learn') err(where, 'falta ok: lo que dice el profesor al conseguirlo');
+  if (/\b(Siguiente|Continuar|Empezar|pulsa el botón|toca la pantalla|en la pantalla)\b/i.test(step.body)) err(where, `manda a la pantalla: "${step.body}"`);
   if (step.type === 'learn') {
     const keys = step.keys ?? [];
     range(where, keys);
+    range(where, step.play ?? []);
+    if ((step.play?.length ?? 0) > 6) err(where, 'demasiadas notas para pasar de una explicación');
     if (new Set(keys).size !== keys.length) err(where, 'teclas repetidas');
     for (const s of step.staff ?? []) if (!keys.includes(s)) err(where, `${name(s)} está en el pentagrama y no en el teclado`);
     if (step.staff && !step.hand) err(where, 'hay pentagrama y falta hand, que decide la clave');
@@ -121,26 +146,33 @@ function checkStep(where: string, step: LessonStep) {
     if (fingers.length && !step.hand && !(Math.min(...keys) < 60 && Math.max(...keys) >= 60)) err(where, 'hay dedos y falta hand');
   } else if (step.type === 'find') {
     range(where, step.notes);
-    if (step.notes.length < 3 || step.notes.length > 10) err(where, `${step.notes.length} notas`);
+    if (step.notes.length < 2 || step.notes.length > 10) err(where, `${step.notes.length} notas`);
+    if (step.fingers && !step.hand) err(where, 'hay dedos y falta hand');
+    if (step.listen && step.notes.length > 6) err(where, 'demasiado larga para repetirla de oído');
+    if (step.by === 'finger' && !step.fingers) err(where, 'by finger sin dedos');
     if (step.show === 'staff' && !step.hand) err(where, 'show=staff sin hand, que decide la clave');
   } else if (step.type === 'chord') {
-    if (step.chords.length < 2) err(where, 'un solo acorde');
+    if (!step.chords.length) err(where, 'sin acordes');
     for (const c of step.chords) {
       text(`${where} acorde`, c.name, 24);
       range(where, c.notes);
       if (c.notes.length < 2 || new Set(c.notes).size !== c.notes.length) err(where, `acorde mal formado ${c.name}`);
+      const cf = Object.entries(c.fingers ?? {});
+      for (const [, f] of cf) if (f < 1 || f > 5) err(where, `dedo no válido ${f} en ${c.name}`);
+      if (cf.length && cf.length !== c.notes.length) err(where, `solo algunas notas de ${c.name} llevan dedo`);
       const perHand = step.hand ? [c.notes] : [c.notes.filter((p) => p < 60), c.notes.filter((p) => p >= 60)];
       for (const ps of perHand) if (ps.length && span(ps) > 12) err(where, `${c.name} abarca más de una octava`);
       checkChordName(where, c.name, c.notes);
     }
   } else {
     const { piece } = step;
+    if (step.you && new Set(piece.notes.map((n) => n.h)).size < 2) err(where, 'you sin una segunda mano que ponga la app');
     text(`${where} pieza`, piece.title, LIMITS.pieceTitle);
-    checkPiece(`${where} ${piece.id}`, piece, step.hand);
+    checkPiece(`${where} ${piece.id}`, piece, step.hand, maxBars);
   }
 }
 
-const TRIADS: Record<string, number[]> = { 'Do mayor': [0, 4, 7], 'Fa mayor': [5, 9, 0], 'Sol mayor': [7, 11, 2], 'La menor': [9, 0, 4] };
+const TRIADS: Record<string, number[]> = { 'Do mayor': [0, 4, 7], 'Fa mayor': [5, 9, 0], 'Sol mayor': [7, 11, 2], 'La menor': [9, 0, 4], 'Re menor': [2, 5, 9], 'Mi menor': [4, 7, 11], 'Re mayor': [2, 6, 9] };
 function checkChordName(where: string, label: string, notes: number[]) {
   const got = [...new Set(notes.map((p) => p % 12))].sort().join();
   const want = TRIADS[label] ?? label.replace(/^.*: /, '').split(/, | y /).map((n) => NAMES.indexOf(n));
@@ -153,21 +185,26 @@ let lessons = 0, minutes = 0, pieces = 0;
 const types = new Map<string, number>();
 
 for (const unit of course) {
-  uniqueId(unit.id, /^u\d$/, unit.id);
+  const no = Number(unit.id.slice(1)), maxBars = no <= 3 ? 8 : no <= 8 ? 12 : 16;
+  const known = new Set((START[unit.id] ?? '').split(' ').filter(Boolean).map(midi));
+  const free = !(unit.id in START); // de c13 en adelante ya se conoce todo el teclado central
+  uniqueId(unit.id, /^c\d\d$/, unit.id);
   text(`${unit.id} título`, unit.title, LIMITS.unitTitle);
   text(`${unit.id} resumen`, unit.summary, LIMITS.summary, true);
-  if (unit.lessons.length < 4 || unit.lessons.length > 5) err(unit.id, `${unit.lessons.length} lecciones`);
+  if (unit.lessons.length < 5 || unit.lessons.length > 8) err(unit.id, `${unit.lessons.length} lecciones`);
   out.push('', `${unit.id.toUpperCase()} ${unit.title}: ${unit.summary}`);
 
   for (const lesson of unit.lessons) {
     const { steps } = lesson;
     lessons++; minutes += lesson.minutes;
-    uniqueId(lesson.id, new RegExp(`^${unit.id}-l\\d$`), lesson.id);
+    uniqueId(lesson.id, new RegExp(`^${unit.id}-\\d$`), lesson.id);
     text(`${lesson.id} título`, lesson.title, LIMITS.lessonTitle);
     text(`${lesson.id} objetivo`, lesson.goal, LIMITS.goal);
-    if (lesson.minutes < 3 || lesson.minutes > 8) err(lesson.id, `${lesson.minutes} minutos`);
-    if (steps.length < 4 || steps.length > 8) err(lesson.id, `${steps.length} pasos`);
-    if (steps.filter((s) => s.type === 'play').length < 1) err(lesson.id, 'sin pieza');
+    if (lesson.minutes < 2 || lesson.minutes > 6) err(lesson.id, `${lesson.minutes} minutos`);
+    if (steps.length < 5 || steps.length > 10) err(lesson.id, `${steps.length} pasos`);
+    if (steps.at(-1)?.type !== 'play') err(lesson.id, 'tiene que terminar tocando una pieza');
+    if (steps.filter((s) => s.type === 'learn').length > steps.length / 2) err(lesson.id, 'más explicar que tocar');
+    const before = new Set(known);
     if (steps.filter((s) => s.type !== 'learn').length < 2) err(lesson.id, 'menos de dos pasos de tocar');
 
     const waited = new Set<string>();
@@ -176,7 +213,10 @@ for (const unit of course) {
     steps.forEach((step, i) => {
       const where = `${lesson.id} paso ${i + 1} (${step.type})`;
       types.set(step.type, (types.get(step.type) ?? 0) + 1);
-      checkStep(where, step);
+      checkStep(where, step, maxBars);
+      const shown = step.type === 'learn' ? [...(step.keys ?? []), ...(step.staff ?? []), ...(step.play ?? [])] : step.type === 'find' ? step.notes : step.type === 'chord' ? step.chords.flatMap((c) => c.notes) : [];
+      for (const p of shown) known.add(p);
+      if (step.type === 'play' && !free) for (const p of new Set(step.piece.notes.map((n) => n.p))) if (!known.has(p)) err(where, `${name(p)} aparece en la pieza sin haberse presentado antes`);
       if (step.type === 'learn' && (!steps[i + 1] || steps[i + 1].type === 'learn')) err(where, 'no va seguido de algo que tocar');
       if (step.type === 'learn') { used.push(...(step.keys ?? [])); help = -1; }
       if (step.type === 'find') {
@@ -193,6 +233,8 @@ for (const unit of course) {
         else if (!waited.size) err(where, 'a tempo sin haber pasado antes por el modo espera');
       }
     });
+    const fresh = [...known].filter((p) => !before.has(p));
+    if (!free && no <= 8 && fresh.length > 5) err(lesson.id, `${fresh.length} notas nuevas en una lección: ${names(fresh)}`);
     if (span(used) > 24) warn(lesson.id, `usa ${span(used)} semitonos (${name(Math.min(...used))} a ${name(Math.max(...used))})`);
 
     const shape = steps.map((s) => (s.type === 'play' ? s.mode : s.type === 'find' ? `find:${s.show}` : s.type)).join(' > ');
@@ -203,12 +245,11 @@ for (const unit of course) {
         : s.type === 'find' ? `${s.show}: ${names(s.notes)}`
           : s.type === 'chord' ? s.chords.map((c) => `${c.name} = ${names(c.notes)}`).join('; ')
             : `${s.piece.title} (${s.piece.meter.join('/')}, ${s.piece.bpm} bpm, ${(s.piece.length - s.piece.pickup) / ((s.piece.meter[0] * 4) / s.piece.meter[1])} compases)`;
-      out.push(`      - [${s.type}${s.type === 'play' ? ` ${s.mode}` : ''}${s.hand ? ` ${s.hand}` : ''}] ${s.title}. ${s.body}${detail ? `\n          ${detail}` : ''}`);
+      out.push(`      - [${s.type}${s.type === 'play' ? ` ${s.mode}` : ''}${s.hand ? ` ${s.hand}` : ''}] ${s.title}. ${s.body}${s.ok ? ` (Bien: ${s.ok})` : ''}${detail ? `\n          ${detail}` : ''}`);
     }
   }
 }
-if (course.length !== 6) err('curso', `${course.length} unidades`);
-for (const t of ['learn', 'find', 'chord', 'play']) if (!types.has(t)) err('curso', `ningún paso de tipo ${t}`);
+if (!only.length && course.length !== ALL.length) err('curso', `${course.length} unidades`);
 
 console.log(out.join('\n'));
 console.log(`\n${course.length} unidades, ${lessons} lecciones, ${minutes} minutos, ${pieces} piezas. Pasos: ${[...types].map(([t, n]) => `${t} ${n}`).join(', ')}`);

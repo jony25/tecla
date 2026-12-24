@@ -9,9 +9,10 @@ import { drawScore, engrave, loadMusicFont } from '../game/score.ts';
 import { Session, type Hands, type Mode, type Result, type SNote } from '../game/session.ts';
 import { spelledName } from '../game/spell.ts';
 import { addPractice, data, setSettings } from '../state/store.ts';
-import { IconBtn, Range, Row, Seg, Sheet, Stepper, Switch } from './bits.tsx';
+import { Cue, IconBtn, Range, Row, Seg, Sheet, Stepper, Switch, useAnyKey } from './bits.tsx';
 import { Icon, Stars } from './icons.tsx';
-import { Keyboard, type Mark } from './Keyboard.tsx';
+import { handAt } from '../game/hands.ts';
+import { Keyboard, type HandOn, type Mark } from './Keyboard.tsx';
 import { DARK } from './Staff.tsx';
 
 interface Setup { mode: Mode; hands: Hands; speed: number; fromBar: number; toBar: number; loop: boolean }
@@ -38,24 +39,58 @@ function weakSpot(r: Result): [number, number] | null {
   return best;
 }
 
-export function Practice({ piece, title, intro, mode, hands, speed, lesson, onExit, onFinish, onContinue }: {
+/** En una clase el resultado se comenta y se sigue: solo, al cabo de unos segundos, o en cuanto tocas una tecla. */
+function LessonResult({ result, ok, fix, onFix, onAgain, onContinue }: { result: Result; ok?: string; fix: string | null; onFix: () => void; onAgain: () => void; onContinue: () => void }) {
+  const name = data.value.settings.name, all = result.accuracy >= 0.95;
+  const go = useRef(() => {});
+  go.current = fix ? onFix : onContinue;
+  const [held, hold] = useState(false);
+  useAnyKey(() => go.current(), 1300);
+  useEffect(() => { if (held) return; const t = setTimeout(() => go.current(), fix ? 5200 : 4200); return () => clearTimeout(t); }, [held]);
+  return (
+    <div class="res brief" onPointerDown={() => hold(true)}>
+      {!fix && <Stars n={result.stars} size={44} />}
+      <h1>{fix ? `Vamos con calma${name ? `, ${name}` : ''}` : all && ok ? ok.replace(/\.$/, '') : headline(result)}</h1>
+      <p>{fix ?? (all ? 'Todas a la primera.' : result.hits === result.total ? `Has tocado todas, y ${result.wrong === 1 ? 'se ha colado una de más' : `se han colado ${result.wrong} de más`}.` : `${result.hits} de ${result.total} notas a la primera.${ok && result.accuracy >= 0.8 ? ` ${ok}` : ''}`)}</p>
+      <Cue>{fix ? 'Toca una tecla y lo repasamos' : 'Toca una tecla y seguimos'}</Cue>
+      {!held && <div class="fuse" style={{ '--s': fix ? '5.2s' : '4.2s' }} aria-hidden="true"><i /></div>}
+      <div class="acts">
+        {held && <button type="button" class="btn pri" onClick={() => go.current()}>{fix ? 'Repasar' : 'Seguir'}</button>}
+        {fix ? <button type="button" class="btn" onClick={onContinue}>Seguir sin repasar</button> : <button type="button" class="btn" onClick={onAgain}>Repetir</button>}
+      </div>
+    </div>
+  );
+}
+
+export function Practice({ piece, title, intro, mode, hands, speed, lesson, ok, by, withApp, fromBar = 1, toBar, onExit, onFinish, onContinue }: {
   piece: Piece; title: string; intro?: string; mode: Mode; hands: Hands; speed: number;
   /** Dentro de una lección: sin ajustes de modo y con botón de continuar */
   lesson?: boolean;
+  /** Lo que dice el profesor si sale bien */
+  ok?: string;
+  /** La app toca la otra mano */
+  withApp?: boolean;
+  /** Tramo, en compases */
+  fromBar?: number;
+  toBar?: number;
+  /** En las notas se escribe el dedo */
+  by?: 'finger';
   onExit: () => void;
   onFinish?: (r: Result, whole: boolean) => void;
-  onContinue?: () => void;
+  onContinue?: (skipped?: boolean) => void;
 }) {
   const s = data.value.settings;
   const barLen = (piece.meter[0] * 4) / piece.meter[1];
   const bars = Math.max(1, Math.ceil((piece.length - piece.pickup - 0.05) / barLen));
   const two = useMemo(() => new Set(piece.notes.map((n) => n.h)).size === 2, [piece]);
-  const [setup, setSetup] = useState<Setup>({ mode, hands: two ? hands : 'both', speed, fromBar: 1, toBar: bars, loop: false });
+  const [setup, setSetup] = useState<Setup>({ mode, hands: two ? hands : 'both', speed, fromBar, toBar: toBar ?? bars, loop: false });
   const [run, setRun] = useState(0);
   const [state, setState] = useState<'ready' | 'run' | 'pause' | 'done'>(intro ? 'ready' : 'run');
   const [result, setResult] = useState<Result | null>(null);
   const [sheet, setSheet] = useState(false);
   const [marks, setMarks] = useState<ReadonlyMap<number, Mark>>(new Map());
+  /** Pulso al que mira la mano dibujada */
+  const [handT, setHandT] = useState(-1);
   const [lit, setLit] = useState<ReadonlyMap<number, Hand>>(new Map());
   const [wrong, setWrong] = useState<ReadonlySet<number>>(new Set());
   const [count, setCount] = useState<number | null>(null);
@@ -63,11 +98,18 @@ export function Practice({ piece, title, intro, mode, hands, speed, lesson, onEx
   const cv = useRef<HTMLCanvasElement>(null), sv = useRef<HTMLCanvasElement>(null);
   const bar = useRef<HTMLDivElement>(null), meter = useRef<HTMLElement>(null);
   const ses = useRef<Session | null>(null);
-  const paused = useRef(!!intro);
+  // Con las notas en espera se empieza tocando la primera; con tempo, cualquier tecla arranca la cuenta.
+  const paused = useRef(!!intro && mode === 'tempo');
+  const opening = useRef(!!intro);
+  /** En clase: se está oyendo la pieza antes de tocarla */
+  const demo = useRef(false);
+  const fixes = useRef(0);
   const roll = useRef<Roll | null>(null);
   const hands0 = useRef(new Map<number, Hand>());
 
-  const whole = setup.fromBar === 1 && setup.toBar === bars;
+  const from0 = lesson ? fromBar : 1, to0 = lesson ? toBar ?? bars : bars;
+  const whole = setup.fromBar === from0 && setup.toBar === to0;
+  const [waits, setWaits] = useState(false);
   const listening = setup.mode === 'listen';
   const short = size.h < 500;
   const showStaff = short ? s.staffWide : s.staff;
@@ -103,20 +145,23 @@ export function Practice({ piece, title, intro, mode, hands, speed, lesson, onEx
     const from = setup.fromBar === 1 ? 0 : piece.pickup + (setup.fromBar - 1) * barLen;
     const to = Math.min(piece.length, piece.pickup + setup.toBar * barLen);
     const mic = s.input === 'mic';
-    const session = new Session(piece, { mode: setup.mode, hands: setup.hands, speed: setup.speed, from, to, window: mic ? 0.24 : 0.17, grace: (mic ? 0.12 + data.value.settings.micDelay : 0.03) + latency(), ear: mic });
-    const first = !ses.current;
+    const session = new Session(piece, { mode: setup.mode, hands: setup.hands, speed: setup.speed, from, to, patient: true, window: mic ? 0.24 : 0.17, grace: (mic ? 0.12 + data.value.settings.micDelay : 0.03) + latency(), ear: mic });
     ses.current = session;
     // La vista de partitura comparte estado con la sesión.
     const view = engrave(piece, piece.notes.map((n) => session.notes.find((x) => x.t === n.t && x.p === n.p && x.h === n.h) ?? { ...n, ghost: true }));
     // Las figuras cortas necesitan más aire en el pentagrama.
     const wide = Math.max(5.6, Math.min(10.5, 2.6 / Math.min(1, ...piece.notes.map((n) => n.d))));
-    setResult(null); setState(paused.current && first && intro ? 'ready' : paused.current ? 'pause' : 'run');
+    setResult(null); setState(opening.current ? 'ready' : paused.current ? 'pause' : 'run');
     const el = cv.current!;
     const r = (roll.current = new Roll(el));
     r.resize();
-    const accompany = () => listening || data.value.settings.accompany;
-    let raf = 0, active = 0, lastInput = clock(), prev = clock(), markKey = '', litKey = '', lastCount: number | null = null;
-    const deltas: number[] = [];
+    const accompany = () => listening || withApp || data.value.settings.accompany;
+    let stuck = false;
+    // Lo que toca la app por el altavoz también entra por el micrófono: no es un error tuyo.
+    const own = new Map<number, number>();
+    const echo = (m: number, at: number) => [...own].some(([q, until]) => at < until && (m - q) % 12 === 0);
+    let raf = 0, active = 0, lastInput = clock(), prev = clock(), markKey = '', litKey = '', handAtT = NaN, lastCount: number | null = null;
+    const deltas: number[] = [], born = clock();
     const handOf = hands0.current;
     handOf.clear();
     for (const n of session.notes) if (n.you) handOf.set(n.p, n.h);
@@ -136,12 +181,15 @@ export function Practice({ piece, title, intro, mode, hands, speed, lesson, onEx
     };
     const off = onPlayed((p) => {
       lastInput = p.time;
+      if (opening.current && paused.current) { if (p.confidence >= 0.6 && clock() - born > 0.7) { opening.current = false; pauseRef.current(false); } return; }
+      if (p.source === 'mic' && own.size && echo(p.midi, p.time) && !session.expected().includes(p.midi)) return;
       const delay = p.source === 'mic' ? data.value.settings.micDelay : 0;
       // Con auriculares Bluetooth el pulso se oye tarde: se juzga contra lo que has oído.
       const heard = session.opt.mode === 'tempo' ? latency() : 0;
       const v = session.input(p.midi, p.time - delay - heard, p.source !== 'mic' || p.confidence > 0.6);
       if (p.source === 'mic' && session.opt.mode === 'tempo' && p.confidence > 0.5) learn(session.offset(p.midi, p.time - heard));
       if (v.kind === 'hit') {
+        if (opening.current) { opening.current = false; setState('run'); }
         r.burst(lay.current, v.note.p, v.note.h);
         handOf.set(p.midi, v.note.h);
       } else if (v.kind === 'wrong') {
@@ -152,6 +200,7 @@ export function Practice({ piece, title, intro, mode, hands, speed, lesson, onEx
 
     const label = (n: SNote) => {
       const m = data.value.settings;
+      if (by === 'finger') return n.f ? String(n.f) : '';
       if (m.noteLabels === 'none') return '';
       if (m.noteLabels === 'finger') return n.f ? String(n.f) : '';
       return spelledName(n.p, piece.fifths, m.names);
@@ -165,7 +214,7 @@ export function Practice({ piece, title, intro, mode, hands, speed, lesson, onEx
       if (session.running && audio().state !== 'running') { pauseRef.current(true); return; }
       for (const x of session.tick(now)) {
         if (x.kind === 'click') { if (data.value.settings.metronome > 0) click(x.time, !!x.accent); }
-        else if (accompany()) { play(x.midi!, { when: x.time, dur: x.dur, vel: listening ? 0.72 : 0.42 }); }
+        else if (accompany()) { own.set(x.midi!, x.time + Math.min(1.2, x.dur!) + 0.4); play(x.midi!, { when: x.time, dur: x.dur, vel: listening ? 0.72 : 0.42 }); }
       }
       if (session.running) { if (now - lastInput < 25 || listening) active += Math.min(0.1, now - prev); }
       prev = now;
@@ -180,6 +229,11 @@ export function Practice({ piece, title, intro, mode, hands, speed, lesson, onEx
       }
       const k = [...next].map(([m, x]) => m + x.hand + x.label).join();
       if (k !== markKey) { markKey = k; setMarks(next); }
+      if (lesson) {
+        // La mano va ya hacia la nota siguiente; al escuchar, sigue a la que suena.
+        const to = listening ? session.notes.filter((n) => n.t <= session.pos + 0.05).at(-1)?.t ?? 0 : setup.mode === 'wait' ? session.groups[session.g]?.t : session.notes.find((n) => n.you && n.state === 'pending')?.t;
+        if (to !== undefined && to !== handAtT) { handAtT = to; setHandT(to); }
+      }
 
       const auto = new Map<number, Hand>();
       for (const n of session.notes) { if (n.t > session.pos) break; if (!n.you && accompany() && session.pos < n.t + n.d * 0.92) auto.set(n.p, n.h); }
@@ -208,13 +262,15 @@ export function Practice({ piece, title, intro, mode, hands, speed, lesson, onEx
       }
       if (bar.current) bar.current.style.transform = `scaleX(${session.progress})`;
       if (meter.current) meter.current.style.transform = `scaleY(${Math.min(1, micLevel() * 1.4)})`;
+      if (session.held !== stuck) { stuck = session.held; setWaits(stuck); }
       const beatsLeft = setup.mode === 'tempo' ? session.count : null;
       if (beatsLeft !== lastCount) { lastCount = beatsLeft; setCount(beatsLeft); }
 
       if (session.done) {
         cancelAnimationFrame(raf);
         setExpected(null);
-        if (listening) { onDone.current(null, 0); return; }
+        if (demo.current) { ready(); return; }
+        if (listening) { if (lesson && onContinue) onContinue(); else onDone.current(null, 0); return; }
         onDone.current(session.result(), active);
       }
     };
@@ -230,19 +286,22 @@ export function Practice({ piece, title, intro, mode, hands, speed, lesson, onEx
 
   const onDone = useRef<(r: Result | null, t: number) => void>(() => {});
   onDone.current = (r, t) => {
-    if (r) { addPractice(t); onFinish?.(r, whole && (!two || setup.hands === 'both')); }
+    if (r) { addPractice(t); onFinish?.(r, whole && (!two || setup.hands === (lesson ? hands : 'both'))); }
     if (setup.loop) { setTimeout(() => setRun((x) => x + 1), 350); return; }
     setResult(r); setState('done');
   };
 
   const pause = (on: boolean) => {
     paused.current = on;
+    opening.current = false;
     if (on) { ses.current?.pause(); hush(); } else void wake();
     setState(on ? 'pause' : 'run');
   };
+  // Vuelve a la presentación del ejercicio después de oírlo.
+  const ready = () => { demo.current = false; opening.current = true; paused.current = mode === 'tempo'; setSetup((x) => ({ ...x, mode })); setState('ready'); };
   const pauseRef = useRef(pause);
   pauseRef.current = pause;
-  const again = (patch: Partial<Setup> = {}) => { paused.current = false; setSetup((x) => ({ ...x, ...patch })); setSheet(false); setState('run'); setRun((x) => x + 1); };
+  const again = (patch: Partial<Setup> = {}) => { paused.current = false; opening.current = false; setSetup((x) => ({ ...x, ...patch })); setSheet(false); setState('run'); setRun((x) => x + 1); };
   useEffect(() => {
     const f = () => { if (document.hidden && state === 'run') pause(true); };
     document.addEventListener('visibilitychange', f);
@@ -254,11 +313,26 @@ export function Practice({ piece, title, intro, mode, hands, speed, lesson, onEx
   const deaf = !listening && s.input === 'mic' && (micState.value === 'denied' || micState.value === 'unavailable');
   const nomidi = !listening && s.input === 'midi' && midiDevices.value.length === 0;
 
+  // La mano dibujada va por la pieza con sus dedos, también cuando cambia de posición.
+  const over = useMemo<HandOn[] | undefined>(() => {
+    if (!lesson || !s.showHands) return undefined;
+    const t = handT < 0 ? piece.notes.find((n) => setup.hands === 'both' || n.h === setup.hands || listening)?.t ?? 0 : handT;
+    return (['L', 'R'] as const).filter((h) => listening || setup.hands === 'both' || h === setup.hands).flatMap((side) => {
+      const fingers = handAt(piece.notes, side, t);
+      return Object.keys(fingers).length ? [{ side, fingers }] : [];
+    });
+  }, [piece, lesson, s.showHands, handT, setup.hands, listening]);
+  const press = (h: HandOn) => Object.keys(h.fingers).map(Number).filter((m) => (listening ? lit.get(m) : marks.get(m)?.hand) === h.side);
+  const first = useMemo(() => { const at = fromBar === 1 ? 0 : piece.pickup + (fromBar - 1) * barLen, mine = piece.notes.filter((n) => n.t >= at - 0.02 && (setup.hands === 'both' || n.h === setup.hands)), t = mine[0]?.t; return mine.filter((n) => n.t === t).map((n) => (by === 'finger' ? `el dedo ${n.f}` : spelledName(n.p, piece.fifths, s.names))).join(' y '); }, [piece]);
+
+  const slow = result && lesson && fixes.current < 1 && setup.mode === 'tempo' && result.accuracy < 0.6;
+  const redo = result && lesson && fixes.current < 1 && setup.mode === 'wait' && result.accuracy < 0.7 && whole ? (spot ?? [from0, to0]) : null;
+
   return (
     <div class={`stage ${short ? 'short' : ''}`}>
       <header class="hud">
         <IconBtn n="close" label="Salir" onClick={onExit} />
-        <div class="hud-t"><b>{title}</b><span>{listening ? 'Escuchando' : setup.mode === 'wait' ? 'A tu ritmo' : `Con tempo, ${Math.round(piece.bpm * setup.speed)} pulsos`}{!whole && ` · compases ${setup.fromBar} a ${setup.toBar}`}</span></div>
+        <div class="hud-t"><b>{title}</b><span>{listening ? 'Escuchando' : setup.mode === 'wait' ? 'A tu ritmo' : `Con tempo, ${Math.round(piece.bpm * setup.speed)} pulsos`}{(!whole || lesson && (from0 > 1 || to0 < bars)) && ` · compases ${setup.fromBar} a ${setup.toBar}`}</span></div>
         {!listening && s.input === 'mic' && <span class="ear" title="Nivel del micrófono"><i ref={meter as never} /><Icon n="mic" size={18} /></span>}
         <IconBtn n={state === 'pause' ? 'play' : 'pause'} label={state === 'pause' ? 'Seguir' : 'Pausa'} onClick={() => pause(state !== 'pause')} />
         <IconBtn n="tune" label="Ajustes de práctica" onClick={() => { if (state === 'run') pause(true); setSheet(true); }} />
@@ -274,16 +348,22 @@ export function Practice({ piece, title, intro, mode, hands, speed, lesson, onEx
       {showStaff && <canvas ref={sv} class={single ? 'sheetline one' : 'sheetline'} aria-hidden="true" />}
       <div class="fall">
         <canvas ref={cv} aria-hidden="true" />
+        {waits && state === 'run' && <p class="turn stay">Te espero aquí. Toca esta nota y seguimos.</p>}
         {count !== null && state === 'run' && <div class="count" key={count}>{count}</div>}
-        {layout.whites > 22 && size.w < 560 && state === 'run' && <p class="turn">Gira el móvil para ver las teclas más anchas</p>}
-        {state === 'ready' && <div class="intro"><p>{intro}</p><button type="button" class="btn sun" onClick={() => pause(false)}><Icon n="play" size={20} fill />{setup.mode === 'tempo' ? 'Empezar con cuenta atrás' : 'Empezar'}</button></div>}
+        {layout.whites > 22 && size.w < 560 && state === 'run' && <p class="turn">Gira la pantalla para ver mejor las teclas</p>}
+        {state === 'ready' && <div class="intro" onClick={() => { if (setup.mode === 'tempo') pause(false); }}><p>{intro}</p><Cue>{setup.mode === 'tempo' ? 'Toca una tecla y empieza la cuenta' : `Empieza con ${first}`}</Cue><div class="more"><button type="button" class="link" onClick={(e) => { e.stopPropagation(); demo.current = true; again({ mode: 'listen' }); }}><Icon n="sound" size={18} />Escucharla antes</button><button type="button" class="link skip" onClick={(e) => { e.stopPropagation(); onContinue?.(true); }}>Saltar</button></div></div>}
+        {listening && lesson && state === 'run' && <p class="turn stay">{demo.current ? 'Así suena. Luego te toca a ti.' : 'Escucha este trozo. Después te toca a ti.'}</p>}
         {state === 'pause' && !sheet && <button type="button" class="resume" onClick={() => pause(false)}><Icon n="play" size={34} fill /><span>Seguir</span></button>}
       </div>
-      <Keyboard layout={layout} marks={marks} wrong={wrong} lit={lit} tone={single ? score.hands[0] : setup.hands === 'L' ? 'L' : 'R'} handOf={hands0.current} />
+      <Keyboard layout={layout} marks={marks} wrong={wrong} lit={lit} tone={single ? score.hands[0] : setup.hands === 'L' ? 'L' : 'R'} handOf={hands0.current} hands={over?.map((h) => ({ ...h, active: press(h) }))} calm palm={!!over?.length} />
 
       {state === 'done' && (
         <div class="over" role="dialog" aria-label="Resultado" tabIndex={-1} ref={focus}>
-          {result ? (
+          {result && lesson && onContinue ? (
+            <LessonResult key={run} result={result} ok={ok} fix={slow ? 'Otra vez, un poco más despacio. Si se escapa una nota, sigue con la siguiente.' : redo ? (redo[0] === redo[1] ? `Repasamos el compás ${redo[0]}.` : `Repasamos del compás ${redo[0]} al ${redo[1]}.`) : null}
+              onFix={() => { fixes.current++; again(slow ? { speed: Math.max(0.6, setup.speed - 0.2) } : { fromBar: Math.max(1, redo![0]), toBar: redo![1] }); }}
+              onAgain={() => again({ fromBar: from0, toBar: to0 })} onContinue={() => onContinue()} />
+          ) : result ? (
             <div class="res">
               <Stars n={result.stars} size={44} />
               <h1>{headline(result)}</h1>
@@ -299,7 +379,6 @@ export function Practice({ piece, title, intro, mode, hands, speed, lesson, onEx
                 </figure>
               )}
               <div class="acts">
-                {lesson && onContinue && <button type="button" class="btn pri" onClick={onContinue}>Continuar</button>}
                 {spot && !lesson && <button type="button" class="btn pri" onClick={() => again({ fromBar: Math.max(1, spot[0]), toBar: spot[1], mode: 'wait' })}>Repasar compases {Math.max(1, spot[0])} a {spot[1]}</button>}
                 {!spot && !lesson && !whole && <button type="button" class="btn pri" onClick={() => again({ fromBar: 1, toBar: bars })}>Tocarla entera</button>}
                 {!spot && !lesson && whole && two && setup.hands !== 'both' && <button type="button" class="btn pri" onClick={() => again({ hands: setup.hands === 'R' ? 'L' : 'both' })}>{setup.hands === 'R' ? 'Ahora, la izquierda' : 'Junta las dos manos'}</button>}
@@ -332,6 +411,7 @@ export function Practice({ piece, title, intro, mode, hands, speed, lesson, onEx
             <Stepper label="Desde" value={setup.fromBar} min={1} max={setup.toBar} format={(v) => `Del ${v}`} onChange={(v) => setSetup((x) => ({ ...x, fromBar: v }))} />
             <Stepper label="Hasta" value={setup.toBar} min={setup.fromBar} max={bars} format={(v) => `al ${v}`} onChange={(v) => setSetup((x) => ({ ...x, toBar: v }))} /></div></Row>}
           <Row label="Repetir en bucle"><Switch label="Repetir en bucle" on={setup.loop} onChange={(v) => setSetup((x) => ({ ...x, loop: v }))} /></Row>
+          {lesson && <Row label="Mano sobre las teclas"><Switch label="Mano sobre las teclas" on={s.showHands} onChange={(v) => setSettings({ showHands: v })} /></Row>}
           <Row label="Pentagrama"><Switch label="Pentagrama" on={showStaff} onChange={(v) => setSettings(short ? { staffWide: v } : { staff: v })} /></Row>
           <Row label="En las notas"><Seg label="En las notas" value={s.noteLabels} options={[['name', 'Nombre'], ['finger', 'Dedo'], ['none', 'Nada']]} onChange={(v) => setSettings({ noteLabels: v })} /></Row>
           {two && <Row label="Acompañarme" hint="La app toca la otra mano. Con micrófono, usa auriculares."><Switch label="Acompañarme" on={s.accompany} onChange={(v) => { setSettings({ accompany: v }); }} /></Row>}
